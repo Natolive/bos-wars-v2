@@ -71,7 +71,7 @@ export class Renderer {
     this.fog = new Fog(sim)
     const { ground, things, sky, fx } = this.layers
     things.tint = biome.light
-    this.world.addChild(...this.liquids, land, ground, this.overlay.below, things, sky, fx, this.fog.sprite, this.overlay.above)
+    this.world.addChild(...this.liquids, land, ground, this.overlay.below, things, sky, fx, this.fog.sprite, this.overlay.above, this.overlay.labels)
   }
 
   play(ev: Ev) { this.effects.play(ev) }

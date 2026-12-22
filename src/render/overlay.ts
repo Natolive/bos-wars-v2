@@ -1,8 +1,9 @@
 // Aides à l'écran : sélection, barres de vie, itinéraires, cadre et pose de bâtiment.
-import { Graphics, type Container, type Sprite } from 'pixi.js'
+import { BitmapText, Container, Graphics, type Sprite } from 'pixi.js'
 import { buildingArt } from '../art/buildings.ts'
 import { DEFS } from '../data/units.ts'
 import type { Sim } from '../sim/sim.ts'
+import { HZ, type Ent } from '../sim/types.ts'
 import type { Camera } from './camera.ts'
 import type { EntityViews } from './entity-views.ts'
 import { drawRoutes } from './routes.ts'
@@ -14,6 +15,9 @@ export class Overlay {
   /** sous les unités, et par-dessus tout */
   readonly below = new Graphics()
   readonly above = new Graphics()
+  /** pourcentages des chantiers et des productions */
+  readonly labels = new Container()
+  private texts: BitmapText[] = []
   selection = new Set<number>()
   /** cadre de sélection, en pixels d'écran */
   box: [x0: number, y0: number, x1: number, y1: number] | null = null
@@ -55,6 +59,7 @@ export class Overlay {
     this.drawSelection(alpha)
     drawRoutes(this.above, this.sim, this.selection, this.camera, alpha, this.time, this.time - this.orderAt)
     this.drawHealthBars(alpha)
+    this.drawProgress()
     this.drawPings(dt)
     this.drawBox()
     this.drawPlacement()
@@ -82,11 +87,44 @@ export class Overlay {
   private drawHealthBars(alpha: number) {
     const o = this.above
     for (const e of this.sim.ents.values()) { // barres de vie
-      if (e.owner < 0 || (e.hp >= e.def.hp && !this.selection.has(e.id)) || !this.views.isVisible(e.id)) continue
+      if (e.owner < 0 || e.progress >= 0 || (e.hp >= e.def.hp && !this.selection.has(e.id)) || !this.views.isVisible(e.id)) continue
       const b = e.def.kind === 'building', w = (b ? e.def.size[0] * 0.7 : e.def.radius * 2.1) * T, x = (b ? e.x : e.px + (e.x - e.px) * alpha) * T - w / 2, y = b ? e.ty * T - 7 : (e.py + (e.y - e.py) * alpha - e.def.radius - 0.32) * T
-      const k = e.progress >= 0 ? e.progress / ((e.def.cost[0] || e.def.cost[1]) * 30) : e.hp / e.def.hp
-      o.rect(x - 1, y - 1, w + 2, 5).fill({ color: 0x05080c, alpha: 0.75 }); o.rect(x, y, w * k, 3).fill(e.progress >= 0 ? 0x7fe3ff : k > 0.6 ? 0x5be38a : k > 0.3 ? 0xffc24a : 0xff5436)
+      const k = e.hp / e.def.hp
+      o.rect(x - 1, y - 1, w + 2, 5).fill({ color: 0x05080c, alpha: 0.75 }); o.rect(x, y, w * k, 3).fill(k > 0.6 ? 0x5be38a : k > 0.3 ? 0xffc24a : 0xff5436)
     }
+  }
+
+  /** Jauge et pourcentage au pied des bâtiments en chantier (bleu) ou en production (ambre). */
+  private drawProgress() {
+    let used = 0
+    for (const e of this.sim.ents.values()) {
+      if (e.def.kind !== 'building' || !this.views.isVisible(e.id)) continue
+      const site = e.progress >= 0
+      if (site ? e.owner !== 0 && !this.sim.isSeen(e, 0) : e.owner !== 0 || !e.queue.length) continue
+      const [energy, magma] = site ? e.def.cost : DEFS[e.queue[0]].cost
+      this.drawGauge(e, Math.min(1, (site ? e.progress : e.trained) / ((energy || magma) * HZ)), site ? 0x7fe3ff : 0xffb14a, used++)
+    }
+    this.texts.forEach((t, i) => { t.visible = i < used })
+  }
+
+  private drawGauge(e: Ent, k: number, color: number, index: number) {
+    const o = this.above, z = 1 / this.camera.zoom, [w, h] = e.def.size
+    const W = Math.max(w * T * 0.62, 26), H = 5, x = e.x * T - W / 2, y = (e.ty + h) * T + 2
+    o.roundRect(x - 1.5, y - 1.5, W + 3, H + 3, 3).fill({ color: 0x05080c, alpha: 0.82 })
+    if (k > 0) o.roundRect(x, y, W * k, H, 2).fill(color)
+    const shine = ((this.time * 0.8) % 1) * W * k // reflet qui court tant que la jauge vit
+    if (k > 0.05) o.rect(x + Math.max(0, shine - 5), y, Math.min(5, W * k), H).fill({ color: 0xffffff, alpha: 0.35 })
+    for (let i = 1; i < 10; i++) o.rect(x + (W * i) / 10 - 0.3, y, 0.6, H).fill({ color: 0x05080c, alpha: 0.6 })
+    let text = this.texts[index]
+    if (!text) {
+      text = new BitmapText({ text: '', style: { fontFamily: 'Saira Variable, sans-serif', fontSize: 28, fontWeight: '600', fill: 0xffffff, stroke: { color: 0x05080c, width: 6 } } })
+      text.anchor.set(0.5, 0)
+      this.texts.push(text)
+      this.labels.addChild(text)
+    }
+    text.text = `${Math.floor(k * 100)} %`
+    text.scale.set(0.45 * z)
+    text.position.set(e.x * T, y + H + 1)
   }
 
   private drawPings(dt: number) {
