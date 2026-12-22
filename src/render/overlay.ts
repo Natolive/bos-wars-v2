@@ -74,7 +74,7 @@ export class Overlay {
         const [w, h] = e.def.size, x = e.tx * T - 3, y = e.ty * T - 3, W = w * T + 6, H = h * T + 6, L = Math.min(14, W / 3)
         for (const [a, b, sx, sy] of [[x, y, 1, 1], [x + W, y, -1, 1], [x, y + H, 1, -1], [x + W, y + H, -1, -1]]) o.moveTo(a + sx * L, b).lineTo(a, b).lineTo(a, b + sy * L)
         o.stroke({ width: 2.2 * z + 0.6, color: col })
-        if (e.def.range > 8) m.circle(e.x * T, e.y * T, e.def.range * T).stroke({ width: 1.5 * z, color: col, alpha: 0.35 })
+        if (e.def.range) m.roundRect((e.tx - e.def.range) * T, (e.ty - e.def.range) * T, (w + e.def.range * 2) * T, (h + e.def.range * 2) * T, e.def.range * T).stroke({ width: 1.5 * z, color: col, alpha: 0.35 })
         if (e.rally && !e.owner) { o.moveTo(e.x * T, e.y * T).lineTo(e.rally.x * T, e.rally.y * T).stroke({ width: 1.5 * z, color: col, alpha: 0.5 }); o.circle(e.rally.x * T, e.rally.y * T, 5).stroke({ width: 2 * z, color: col }) }
       } else {
         const x = e.px + (e.x - e.px) * alpha, y = e.py + (e.y - e.py) * alpha
@@ -149,7 +149,8 @@ export class Overlay {
         o.rect(x * T + 1, y * T + 1, T - 2, T - 2).fill({ color: ok ? 0x5be38a : 0xff5436, alpha: 0.3 })
       }
       const r = DEFS[g.type].range || (DEFS[g.type].sight > 10 ? DEFS[g.type].sight : 0)
-      if (r) o.circle((g.tx + w / 2) * T, (g.ty + h / 2) * T, r * T).stroke({ width: 1.5 * z, color: 0x7fe3ff, alpha: 0.6 })
+      if (r) o.roundRect((g.tx - r) * T, (g.ty - r) * T, (w + r * 2) * T, (h + r * 2) * T, r * T) // la portée se compte depuis le bord
+        .stroke({ width: 1.5 * z, color: 0x7fe3ff, alpha: 0.6 })
     }
     if ((g?.type ?? '') !== this.ghostType) { this.ghostSprite?.destroy(); this.ghostSprite = null; this.ghostType = g?.type ?? ''; if (g) { this.ghostSprite = sprite(buildingArt(g.type, 0).tex); this.ghostSprite.alpha = 0.72; this.ghostLayer.addChild(this.ghostSprite) } }
     if (g && this.ghostSprite) { const [w, h] = DEFS[g.type].size; this.ghostSprite.position.set((g.tx + w / 2) * T, (g.ty + h / 2) * T); this.ghostSprite.tint = g.ok ? 0xffffff : 0xff8a7a }

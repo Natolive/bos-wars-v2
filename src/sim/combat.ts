@@ -14,14 +14,14 @@ function acquire(world: World, e: Ent): Ent | undefined {
   let best: Ent | undefined, bs = Infinity
   const consider = (g: Ent, bonus: number) => {
     if (g.owner < 0 || g.owner === e.owner || !canHit(e.def, g)) return
-    const d = world.dist(e.x, e.y, g)
+    const d = world.between(e, g)
     if (d > reach || !world.isSeen(g, e.owner)) return
     // À distance égale : ce que l'arme entame vraiment, ce qui est déjà à portée, ce qui est presque mort.
     const { dmg, pierce, range } = e.def, useful = (Math.max(dmg - g.def.armor, 1) + pierce) / (dmg + pierce)
     const s = d + bonus + (1 - useful) * 3 + (d > range ? 2 : 0) + g.hp / g.def.hp
     if (s < bs) { bs = s; best = g }
   }
-  for (const g of world.near(e.x, e.y, reach + 1)) consider(g, g.def.range ? 0 : 3)
+  for (const g of world.near(e.x, e.y, reach + 2)) consider(g, g.def.range ? 0 : 3)
   if (!best) for (const g of world.ents.values()) if (g.def.kind === 'building') consider(g, g.def.range ? 0 : 8)
   return best
 }
@@ -31,13 +31,13 @@ export function fight(world: World, e: Ent): boolean {
   const d = e.def
   let g = world.get(e.auto)
   const forced = e.orders[0]?.t === 'attack'
-  if (g && !forced && (!world.isSeen(g, e.owner) || world.dist(e.x, e.y, g) > Math.max(d.range, 6) + 2)) g = undefined
+  if (g && !forced && (!world.isSeen(g, e.owner) || world.between(e, g) > Math.max(d.range, 6) + 2)) g = undefined
   if (!forced && (!g || !g.def.range || e.stuck > 1) && (world.tick + e.id) % 8 === 0) g = acquire(world, e) ?? g
   e.auto = g?.id ?? 0
   if (g) turn(e, Math.atan2(g.y - e.y, g.x - e.x))
   if (e.phase < 0) {
     if (!g) return false
-    if (world.dist(e.x, e.y, g) > d.range) {
+    if (world.between(e, g) > d.range) {
       if (d.kind === 'building') { e.auto = 0; return false }
       reach(world, e, g, d.range - 0.3)
       return true
@@ -45,7 +45,7 @@ export function fight(world: World, e: Ent): boolean {
     clearPath(e); e.phase = 0
   }
   if (d.kind === 'infantry' || d.kind === 'air') e.dir = e.aim
-  if (d.shots.includes(e.phase) && g && world.dist(e.x, e.y, g) <= d.range + 1) shoot(world, e, g)
+  if (d.shots.includes(e.phase) && g && world.between(e, g) <= d.range + 1) shoot(world, e, g)
   if (++e.phase >= d.period) e.phase = -1
   return true
 }
@@ -87,7 +87,7 @@ export function damage(world: World, a: Def, b: Def) {
 /** Une unité inactive riposte ; si le tireur est hors de vue, elle va le chercher. */
 function respond(world: World, e: Ent, src: Ent) {
   if (e.orders.length || e.auto || !canHit(e.def, src)) return
-  if (world.isSeen(src, e.owner) && world.dist(e.x, e.y, src) <= Math.max(e.def.range, 6) + 2) { e.auto = src.id; return }
+  if (world.isSeen(src, e.owner) && world.between(e, src) <= Math.max(e.def.range, 6) + 2) { e.auto = src.id; return }
   if (src.def.kind === 'building') return // un canon tire de trop loin pour charger seul
   e.post ??= { x: e.x, y: e.y }
   e.orders.push({ t: 'amove', x: src.x, y: src.y })

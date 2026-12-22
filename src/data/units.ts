@@ -72,9 +72,9 @@ export const DEFS: Record<string, Def> = {
   vfac: bld({ name: 'Usine de véhicules', cost: [6000, 4000], hp: 550, size: [7, 5], sight: 2, armor: 30, rate: [60, 30], trains: ['harvester', 'buggy', 'apcs', 'tank', 'rtank', 'artil'], key: 'u', hint: 'Fabrique les véhicules.' }),
   aircraftfactory: bld({ name: "Usine d'aviation", cost: [12000, 6000], hp: 500, size: [7, 6], sight: 4, armor: 30, rate: [60, 30], trains: ['heli', 'chopper', 'jet', 'bomber'], key: 'f', hint: 'Fabrique les appareils volants.' }),
   hosp: bld({ name: 'Hôpital', cost: [9000, 1500], hp: 350, size: [6, 5], sight: 2, armor: 30, rate: [20, 10], trains: ['medic'], key: 'h', hint: 'Forme des médecins.' }),
-  gturret: bld({ name: 'Tourelle', cost: [4000, 500], hp: 160, size: [2, 2], sight: 6, armor: 10, dmg: 4, range: 6, missile: 'bullet', shots: [1], period: 3, hitsLand: true, hitsAir: true, key: 't', hint: 'Mitrailleuse. Sol et air.' }),
-  biggunturret: bld({ name: 'Tourelle lourde', cost: [8000, 2000], hp: 260, size: [2, 2], sight: 6, armor: 10, dmg: 8, pierce: 1, range: 6, missile: 'bullet', shots: [1], period: 3, hitsLand: true, hitsAir: true, key: 'l', hint: 'Mitrailleuse lourde. Sol et air.' }),
-  cannon: bld({ name: 'Canon', cost: [17000, 8500], hp: 160, size: [2, 2], sight: 6, armor: 10, dmg: 40, pierce: 16, range: 27, missile: 'shell', shots: [5], period: 192, hitsLand: true, key: 'k', hint: 'Portée énorme : associez-le à une caméra.' }),
+  gturret: bld({ name: 'Tourelle', cost: [4000, 500], hp: 160, size: [2, 2], sight: 7, armor: 10, dmg: 4, range: 6, missile: 'bullet', shots: [1], period: 3, hitsLand: true, hitsAir: true, key: 't', hint: 'Mitrailleuse. Sol et air.' }),
+  biggunturret: bld({ name: 'Tourelle lourde', cost: [8000, 2000], hp: 260, size: [2, 2], sight: 7, armor: 10, dmg: 8, pierce: 1, range: 6, missile: 'bullet', shots: [1], period: 3, hitsLand: true, hitsAir: true, key: 'l', hint: 'Mitrailleuse lourde. Sol et air.' }),
+  cannon: bld({ name: 'Canon', cost: [17000, 8500], hp: 160, size: [2, 2], sight: 7, armor: 10, dmg: 40, pierce: 16, range: 27, missile: 'shell', shots: [5], period: 192, hitsLand: true, key: 'k', hint: 'Portée énorme : associez-le à une caméra.' }),
   radar: bld({ name: 'Radar', cost: [1000, 500], hp: 5, size: [1, 1], sight: 3, armor: 0, radar: 40, key: 'r', hint: 'Révèle les ennemis sur la mini-carte.' }),
   cam: bld({ name: 'Caméra', cost: [800, 300], hp: 5, size: [1, 1], sight: 15, armor: 0, key: 'o', hint: 'Vision à 15 cases.' }),
 

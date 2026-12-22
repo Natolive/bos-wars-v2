@@ -193,6 +193,14 @@ export class World {
     return Math.hypot(Math.max(e.tx - x, 0, x - e.tx - w), Math.max(e.ty - y, 0, y - e.ty - h))
   }
 
+  /** Distance entre deux entités, la même dans les deux sens : un bâtiment compte depuis son bord. */
+  between(a: Ent, b: Ent) {
+    if (!isStatic(a.def)) return this.dist(a.x, a.y, b)
+    if (!isStatic(b.def)) return this.dist(b.x, b.y, a)
+    const [aw, ah] = a.def.size, [bw, bh] = b.def.size
+    return Math.hypot(Math.max(a.tx - b.tx - bw, 0, b.tx - a.tx - aw), Math.max(a.ty - b.ty - bh, 0, b.ty - a.ty - ah))
+  }
+
   /** `player` limite aux cases explorées ; -1 = sans limite (l'IA voit les points chauds, comme dans l'original). */
   canPlace(type: string, tx: number, ty: number, player = -1): boolean {
     const [w, h] = DEFS[type].size, known = (i: number) => player < 0 || !!this.players[player].explored[i]
