@@ -9,7 +9,10 @@ export interface Part { tex: HTMLCanvasElement; x: number; y: number; spin?: num
 /** Endroit où l'unité en production apparaît ; `arms` : bras robotisés autour d'elle. */
 export interface BaySpot { x: number; y: number; r: number; arms?: boolean }
 
-export interface Art { tex: HTMLCanvasElement; w: number; h: number; parts: Part[]; turret?: HTMLCanvasElement; height: number; bay?: BaySpot; chimney?: { x: number; y: number } }
+/** Canon mobile, dessiné sous la tourelle ; `y` et `muzzle` : axe et bouche, en pixels de texture. */
+export interface Barrel { frames: HTMLCanvasElement[]; y: number; muzzle: number }
+
+export interface Art { tex: HTMLCanvasElement; w: number; h: number; parts: Part[]; turret?: HTMLCanvasElement; barrels?: Barrel[]; height: number; bay?: BaySpot; chimney?: { x: number; y: number } }
 
 /** Marge d'une case autour de l'emprise, pour les ombres et la hauteur. */
 function site(type: string, slab = true): [HTMLCanvasElement, C, number, number] {
@@ -165,8 +168,7 @@ const BUILDINGS: Record<string, Draw> = {
     for (const [r, n, z] of [[76, 15, 0], [73, 14, 9]]) for (let i = 0; i < n; i++) sandbag(c, x, y - z, r, ((i + z / 18) * Math.PI * 2) / n)
     drum(c, x, y + 4, 34, 20, DARK); c.beginPath(); c.arc(x, y - 16, 25, 0, 7); c.lineWidth = 4; c.strokeStyle = team; c.stroke()
     crate(c, 10, H - 40, 28, 26, '#7d8a55'); lamp(c, W - 40, H - 18, 26, 6, team, 8)
-    return art(cv, W, H, 16, [], { turret: unit(220, c => {
-      for (const o of [-10, 10]) barrelTube(c, 8, o, 88, 7)
+    return art(cv, W, H, 16, [], { barrels: [-10, 10].map(y => ({ y, muzzle: 96, frames: [unit(220, c => barrelTube(c, 8, y, 88, 7))] })), turret: unit(220, c => {
       for (const o of [-1, 1]) { rr(c, -20, o * 27 - 9, 28, 18, 3); c.fillStyle = lin(c, 0, o * 27 - 9, 0, o * 27 + 9, '#8d9a63', '#4a5433'); c.fill(); c.strokeStyle = 'rgba(8,12,18,.6)'; c.lineWidth = 1.5; c.stroke(); c.fillStyle = '#e0b04a'; for (let i = 0; i < 4; i++) c.fillRect(-6 + i * 4, o * 16 - 3, 2.5, 6) } // bandes de munitions
       rr(c, -28, -14, 48, 28, 6); c.fillStyle = lin(c, 0, -14, 0, 14, '#8b96a1', '#39424b'); c.fill(); c.strokeStyle = 'rgba(8,12,18,.7)'; c.lineWidth = 2; c.stroke()
       plate(c, [18, -44, 27, -44, 38, -15, 38, 15, 27, 44, 18, 44, 27, 14, 27, -14], team) // bouclier
@@ -180,11 +182,14 @@ const BUILDINGS: Record<string, Draw> = {
     windows(c, 48, H - 34, W - 96, 9, 5); hazard(c, 40, H - 60, W - 80, 7)
     for (const x of [30, W - 30]) for (const y of [26, H - 60]) hatch(c, x, y, 7, SAND)
     c.beginPath(); c.arc(W / 2, H / 2 - 24, 62, 0, 7); c.fillStyle = rad(c, W / 2, H / 2 - 24, 62, '#39424b', '#1c2228'); c.fill(); c.lineWidth = 6; c.strokeStyle = team; c.stroke()
-    return art(cv, W, H, 24, [], { turret: unit(250, c => {
+    return art(cv, W, H, 24, [], { barrels: [-40, 40].map(y => ({ y, muzzle: 98, frames: [0, 1, 2].map(f => unit(250, c => {
+      // Six tubes autour d'un axe : on dessine ceux du dessous d'abord.
+      const tubes = [0, 1, 2, 3, 4, 5].map(i => ((i + f / 3) * Math.PI) / 3).sort((a, b) => Math.cos(a) - Math.cos(b))
+      for (const a of tubes) barrelTube(c, 10, y + Math.sin(a) * 10, 88, 5 + Math.cos(a))
+      for (const x of [46, 86]) { rr(c, x, y - 14, 8, 28, 3); c.fillStyle = lin(c, 0, y - 14, 0, y + 14, '#77828e', '#1f252b'); c.fill(); c.fillStyle = 'rgba(220,230,238,.6)'; for (const a of tubes) if (Math.cos(a) > 0) c.fillRect(x + 1, y + Math.sin(a) * 12 - 1, 6, 2) }
+    })) })), turret: unit(250, c => {
       for (const s of [-1, 1]) {
         const y = s * 40
-        for (const o of [-8, 0, 8]) barrelTube(c, 10, y + o, 88, 6)
-        for (const x of [46, 86]) { rr(c, x, y - 14, 8, 28, 3); c.fillStyle = lin(c, 0, y - 14, 0, y + 14, '#77828e', '#1f252b'); c.fill() }
         rr(c, -26, y - 17, 56, 34, 9); c.fillStyle = lin(c, 0, y - 17, 0, y + 17, '#a2adb8', '#5c6772', '#2a3138'); c.fill(); c.strokeStyle = 'rgba(8,12,18,.7)'; c.lineWidth = 2; c.stroke(); vents(c, -18, y - 10, 20, 20, 3)
         drumTop(c, -36, s * 32, 15)
       }
@@ -200,12 +205,14 @@ const BUILDINGS: Record<string, Draw> = {
     c.beginPath(); c.arc(x, y - 8, 58, 0, 7); c.fillStyle = rad(c, x, y - 8, 58, '#454f59', '#272e35'); c.fill(); c.lineWidth = 5; c.strokeStyle = team; c.stroke()
     for (let i = 0; i < 3; i++) barrel(c, 18 + i * 17, H - 12, '#c79a45') // obus en attente
     lamp(c, W - 48, H - 16, 32, 6, team, 8)
-    return art(cv, W, H, 18, [], { turret: unit(390, c => {
-      barrelTube(c, 20, 0, 152, 20); barrelTube(c, 14, 0, 74, 30)
-      for (const o of [-20, 20]) barrelTube(c, 4, o, 58, 9) // freins de recul
+    return art(cv, W, H, 18, [], { barrels: [{ y: 0, muzzle: 180, frames: [unit(390, c => {
+      barrelTube(c, 20, 0, 152, 20)
       rr(c, 154, -17, 26, 34, 4); c.fillStyle = lin(c, 0, -17, 0, 17, '#6a7580', '#1f252b'); c.fill(); c.fillStyle = '#0b0e12'; for (const k of [160, 169]) c.fillRect(k, -13, 4, 26)
-      plate(c, [-66, -22, -40, -40, 6, -40, 34, -26, 34, 26, 6, 40, -40, 40, -66, 22], mix(HULL, team, 0.22))
       rr(c, -84, -15, 34, 30, 4); c.fillStyle = lin(c, 0, -15, 0, 15, '#59636e', '#20262c'); c.fill(); c.strokeStyle = 'rgba(8,12,18,.7)'; c.lineWidth = 2; c.stroke() // culasse
+    })] }], turret: unit(390, c => {
+      barrelTube(c, 14, 0, 74, 30) // manchon fixe, le tube y coulisse
+      for (const o of [-20, 20]) barrelTube(c, 4, o, 58, 9) // freins de recul
+      plate(c, [-66, -22, -40, -40, 6, -40, 34, -26, 34, 26, 6, 40, -40, 40, -66, 22], mix(HULL, team, 0.22))
       for (const o of [-1, 1]) { rr(c, -34, o * 29 - 5, 40, 10, 3); c.fillStyle = team; c.fill() }
       vents(c, -42, -14, 26, 28, 4); hatch(c, 8, 0, 12)
     }) })

@@ -19,7 +19,7 @@ npm run build    # version statique dans dist/
 | `src/sim/` | Règles du jeu à 30 cycles/s, sans DOM. `world.ts` porte l'état, `sim.ts` enchaîne les systèmes (économie, comportement, combat, déplacement, vision) | `data` |
 | `src/ai/` | Adversaire : plans `default`, `rush`, `tankrush`, production, placement, repérage de l'ennemi (`scout.ts`), conduite des assauts (`assault.ts`) | `sim`, `data` |
 | `src/art/` | Tous les graphismes, dessinés en code ; `worksite.ts` pour les grues, charpentes et bras | `data` |
-| `src/render/` | Affichage PixiJS : caméra, entités, chantiers et ateliers animés, particules, brouillard, itinéraires | `art`, `sim` |
+| `src/render/` | Affichage PixiJS : caméra, entités, chantiers, ateliers et tourelles animés, particules, brouillard, itinéraires | `art`, `sim` |
 | `src/audio/` | Sons | rien |
 | `src/game/` | Partie en cours : état du joueur, sélection, ordres, boucle | tout ce qui précède, messages de `ui` |
 | `src/input/` | Souris, clavier, défilement | `game`, `ui` |

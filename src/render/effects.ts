@@ -41,9 +41,8 @@ export class Effects {
       const e = ev.e; if (!seen(e.x, e.y)) return
       const a = Math.atan2(ev.y - e.y, ev.x - e.x)
       const m = e.def.kind === 'building' ? (e.type === 'cannon' ? 1.9 : 1) : unitArt(e.type, e.owner).muzzle * unitArt(e.type, e.owner).scale / PX
-      const h = e.def.kind === 'building' ? 0.3 : 0, side = e.type === 'biggunturret' ? (Math.random() < 0.5 ? -0.42 : 0.42) : 0 // ses canons sont sur les flancs
+      const h = e.def.kind === 'building' ? 0.3 : 0, side = this.views.recoil(e.id)
       const x = e.x + Math.cos(a) * m - Math.sin(a) * side, y = e.y - h + Math.sin(a) * m + Math.cos(a) * side
-      this.views.recoil(e.id)
       if (ev.missile === 'bomb') return
       const big = ev.missile === 'shell'
       this.particles.emit('glow', x, y, { life: 0.09, size: big ? 2.6 : 0.9, tint: 0xffd890, add: true })

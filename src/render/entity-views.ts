@@ -9,6 +9,7 @@ import type { Sim } from '../sim/sim.ts'
 import { HZ, isHotspot, type Ent } from '../sim/types.ts'
 import { isKnown } from '../sim/vision.ts'
 import type { Camera } from './camera.ts'
+import { GunMount } from './gun-mount.ts'
 import type { Particles } from './particles.ts'
 import { glow, K, sprite, T, texture } from './textures.ts'
 import { Workshop, Worksite } from './worksite.ts'
@@ -18,6 +19,7 @@ interface View {
   body: Sprite
   shadow?: Sprite
   turret?: Sprite
+  mount?: GunMount
   site?: Worksite
   shop?: Workshop
   /** étapes de marche */
@@ -51,9 +53,11 @@ export class EntityViews {
     this.biome = biome
   }
 
+  /** Recul d'un tireur ; renvoie le décalage latéral du canon qui a tiré, en cases. */
   recoil(id: number) {
     const v = this.views.get(id)
     if (v) v.recoil = 1
+    return v?.mount?.fire(this.particles) ?? 0
   }
 
   isVisible(id: number) { return !!this.views.get(id)?.root.visible }
@@ -94,7 +98,7 @@ export class EntityViews {
         at(s, p.x, p.y)
         if (p.spin) v.spins.push([s, p.spin]); if (p.pulse) v.pulses.push([s, p.pulse])
       }
-      if (a.turret) { v.turret = sprite(a.turret); v.turret.y = -a.height * K; root.addChild(v.turret) }
+      if (a.barrels) { v.mount = new GunMount(e, a); root.addChild(v.mount.root) }
       if (a.bay && e.def.trains.length) { v.shop = new Workshop(e, a, a.bay); root.addChild(v.shop.root) }
       if (e.progress >= 0) {
         for (const c of root.children) c.visible = false
@@ -127,8 +131,7 @@ export class EntityViews {
         v.site.destroy(); v.site = undefined
         for (const c of v.root.children) c.visible = true
       } else if (v.site && seen) v.site.update(e.progress / ((e.def.cost[0] || e.def.cost[1]) * HZ), dt, this.particles)
-      if (e.progress < 0 && seen) { v.shop?.update(dt, this.particles); this.breathe(e, busy, dt) }
-      if (v.turret) { v.turret.rotation = e.aim; const a = buildingArt(e.type, e.owner); v.turret.position.set(-Math.cos(e.aim) * v.recoil * 3, -a.height * K - Math.sin(e.aim) * v.recoil * 3) }
+      if (e.progress < 0 && seen) { v.mount?.update(dt, this.particles); v.shop?.update(dt, this.particles); this.breathe(e, busy, dt) }
       if (e.progress < 0 && e.hp < e.def.hp * 0.5 && Math.random() < dt * 9 * (1 - e.hp / e.def.hp)) {
         const fx = e.tx + 0.5 + Math.random() * (e.def.size[0] - 1), fy = e.ty + 0.5 + Math.random() * (e.def.size[1] - 1)
         this.particles.emit('smoke', fx, fy, { life: 2, size: 0.9, tint: 0x25211f, a: 0.6, vx: 0.3, vy: -0.9, grow: 0.8 }); this.particles.emit('smoke', fx, fy, { life: 0.5, size: 0.7, tint: 0xff8a2a, add: true, vy: -0.8 })
