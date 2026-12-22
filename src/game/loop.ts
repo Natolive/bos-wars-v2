@@ -1,6 +1,7 @@
 // Boucle d'affichage : simulation à pas fixe, rendu interpolé, interface dix fois par seconde.
 import { scrollCamera } from '../input/scroll.ts'
 import { mouse } from '../input/pointer.ts'
+import { TURN_TICKS } from '../net/protocol.ts'
 import { HZ } from '../sim/types.ts'
 import { showResult } from '../ui/dialogs.ts'
 import { updateHud } from '../ui/hud.ts'
@@ -11,6 +12,9 @@ import { updateGhost } from './orders.ts'
 import { camera, game, renderer } from './state.ts'
 
 const UI_INTERVAL = 100
+/** En ligne : cycles d'avance tolérés avant d'accélérer, et temps de calcul maximal par image pour rattraper. */
+const MAX_LATE = 9
+const CATCH_UP_MS = 25
 
 let last = 0
 let pending = 0 // cycles de simulation à rattraper
@@ -36,23 +40,27 @@ function frame(now: number) {
     uiAt = now
     updateHud()
     drawMinimap()
-    if (game.sim.winner >= 0 && !game.over) showResult()
+    const forfeit = !!game.net?.foeLeft && !game.net.turns.length && game.sim.winner < 0
+    if ((game.sim.winner >= 0 || forfeit) && !game.over) showResult(forfeit)
   }
   requestAnimationFrame(frame)
 }
 
 function simulate(dt: number) {
   const playing = game.mode === 'game'
-  pending += dt * HZ * (playing ? game.speed : 1)
+  const late = game.net ? game.net.turns.length * TURN_TICKS - MAX_LATE : 0
+  const deadline = performance.now() + CATCH_UP_MS
+  pending += dt * HZ * (playing ? game.speed : 1) * (1 + Math.max(0, late) / 15)
   if (playing) game.played += dt
   for (; pending >= 1; pending--) {
-    advance()
+    if (!advance()) { pending = 1; return }
     for (const ev of game.sim.events) {
       renderer.play(ev)
       if (playing) react(ev)
       else if (ev.t === 'fire' && ev.e.def.kind !== 'building') spotlight = { x: ev.x, y: ev.y }
     }
     game.sim.events.length = 0
+    if (game.net && performance.now() > deadline) { pending %= 1; return }
   }
 }
 

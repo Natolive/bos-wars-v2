@@ -7,6 +7,7 @@ services:
     image: boswars:${IMAGE_TAG:?}
     pull_policy: never # l'image est envoyée par la CI, elle n'est sur aucun registre
     restart: unless-stopped
+    mem_limit: 512m # les salons sont en mémoire ; ne doit jamais gêner les autres projets du serveur
     healthcheck:
       test: ["CMD", "wget", "-qO/dev/null", "http://127.0.0.1:3000/"]
       interval: 5s

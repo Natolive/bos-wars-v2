@@ -3,6 +3,7 @@ import { type Def, DEFS } from '../data/units.ts'
 import { issueOrder } from './orders.ts'
 import { type Ent, HZ } from './types.ts'
 import type { World } from './world.ts'
+import { hypot } from '../util/math.ts'
 
 /** Débit demandé pour un coût donné (CalculateRequestedAmount de player.cpp) */
 export function requested(rate: readonly number[], cost: readonly number[]): [number, number] {
@@ -85,7 +86,7 @@ function findExit(world: World, e: Ent, d: Def): [number, number] {
     for (let y = e.ty - r; y < e.ty + h + r; y++) for (let x = e.tx - r; x < e.tx + w + r; x++) {
       if (world.blocked(x, y)) continue
       if (world.region(x, y) !== outside) continue
-      const dd = Math.hypot(x + 0.5 - to.x, y + 0.5 - to.y) + world.buckets[y * world.w + x].length * 2
+      const dd = hypot(x + 0.5 - to.x, y + 0.5 - to.y) + world.buckets[y * world.w + x].length * 2
       if (dd < bd) { bd = dd; best = [x + 0.5, y + 0.5] }
     }
   return best

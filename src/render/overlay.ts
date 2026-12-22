@@ -7,6 +7,7 @@ import { HZ, type Ent } from '../sim/types.ts'
 import type { Camera } from './camera.ts'
 import type { EntityViews } from './entity-views.ts'
 import { drawRoutes } from './routes.ts'
+import { ME } from './side.ts'
 import { sprite, T } from './textures.ts'
 
 export interface Ghost { type: string; tx: number; ty: number; ok: boolean }
@@ -69,17 +70,17 @@ export class Overlay {
     const m = this.below, o = this.above, z = 1 / this.camera.zoom
     for (const id of this.selection) {
       const e = this.sim.ents.get(id); if (!e) continue
-      const col = e.owner < 0 ? 0xffd27a : e.owner ? 0xff6a4a : 0x7fe3ff
+      const col = e.owner < 0 ? 0xffd27a : e.owner !== ME ? 0xff6a4a : 0x7fe3ff
       if (e.def.kind === 'building' || e.owner < 0) {
         const [w, h] = e.def.size, x = e.tx * T - 3, y = e.ty * T - 3, W = w * T + 6, H = h * T + 6, L = Math.min(14, W / 3)
         for (const [a, b, sx, sy] of [[x, y, 1, 1], [x + W, y, -1, 1], [x, y + H, 1, -1], [x + W, y + H, -1, -1]]) o.moveTo(a + sx * L, b).lineTo(a, b).lineTo(a, b + sy * L)
         o.stroke({ width: 2.2 * z + 0.6, color: col })
         if (e.def.range) m.roundRect((e.tx - e.def.range) * T, (e.ty - e.def.range) * T, (w + e.def.range * 2) * T, (h + e.def.range * 2) * T, e.def.range * T).stroke({ width: 1.5 * z, color: col, alpha: 0.35 })
-        if (e.rally && !e.owner) { o.moveTo(e.x * T, e.y * T).lineTo(e.rally.x * T, e.rally.y * T).stroke({ width: 1.5 * z, color: col, alpha: 0.5 }); o.circle(e.rally.x * T, e.rally.y * T, 5).stroke({ width: 2 * z, color: col }) }
+        if (e.rally && e.owner === ME) { o.moveTo(e.x * T, e.y * T).lineTo(e.rally.x * T, e.rally.y * T).stroke({ width: 1.5 * z, color: col, alpha: 0.5 }); o.circle(e.rally.x * T, e.rally.y * T, 5).stroke({ width: 2 * z, color: col }) }
       } else {
         const x = e.px + (e.x - e.px) * alpha, y = e.py + (e.y - e.py) * alpha
         m.circle(x * T, y * T, (e.def.radius + 0.16) * T).fill({ color: col, alpha: 0.13 }).stroke({ width: 1.6 * z + 0.4, color: col, alpha: 0.95 })
-        for (const q of e.orders) if (!e.owner && (q.t === 'build')) { const [w, h] = DEFS[q.type].size; m.rect(q.tx * T, q.ty * T, w * T, h * T).fill({ color: col, alpha: 0.12 }).stroke({ width: 1.5 * z, color: col, alpha: 0.6 }) }
+        for (const q of e.orders) if (e.owner === ME && q.t === 'build') { const [w, h] = DEFS[q.type].size; m.rect(q.tx * T, q.ty * T, w * T, h * T).fill({ color: col, alpha: 0.12 }).stroke({ width: 1.5 * z, color: col, alpha: 0.6 }) }
       }
     }
   }
@@ -100,7 +101,7 @@ export class Overlay {
     for (const e of this.sim.ents.values()) {
       if (e.def.kind !== 'building' || !this.views.isVisible(e.id)) continue
       const site = e.progress >= 0
-      if (site ? e.owner !== 0 && !this.sim.isSeen(e, 0) : e.owner !== 0 || !e.queue.length) continue
+      if (site ? e.owner !== ME && !this.sim.isSeen(e, ME) : e.owner !== ME || !e.queue.length) continue
       const [energy, magma] = site ? e.def.cost : DEFS[e.queue[0]].cost
       this.drawGauge(e, Math.min(1, (site ? e.progress : e.trained) / ((energy || magma) * HZ)), site ? 0x7fe3ff : 0xffb14a, used++)
     }
@@ -145,7 +146,7 @@ export class Overlay {
       const o = this.above, z = 1 / this.camera.zoom
       const [w, h] = DEFS[g.type].size
       for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-        const x = g.tx + i, y = g.ty + j, ok = g.type === 'magmapump' ? g.ok : !this.sim.blocked(x, y) && !this.sim.hotAt(x, y) && !!this.sim.players[0].explored[y * this.sim.w + x]
+        const x = g.tx + i, y = g.ty + j, ok = g.type === 'magmapump' ? g.ok : !this.sim.blocked(x, y) && !this.sim.hotAt(x, y) && !!this.sim.players[ME].explored[y * this.sim.w + x]
         o.rect(x * T + 1, y * T + 1, T - 2, T - 2).fill({ color: ok ? 0x5be38a : 0xff5436, alpha: 0.3 })
       }
       const r = DEFS[g.type].range || (DEFS[g.type].sight > 10 ? DEFS[g.type].sight : 0)

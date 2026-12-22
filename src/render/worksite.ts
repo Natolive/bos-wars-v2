@@ -2,6 +2,7 @@
 import { Container, Graphics, Rectangle, Sprite, Texture } from 'pixi.js'
 import type { Art, BaySpot } from '../art/buildings.ts'
 import { TEAM } from '../art/canvas.ts'
+import { team } from './side.ts'
 import { assembledArt, unitArt } from '../art/units.ts'
 import { armArt, craneArt, CRANE_REACH, foundationArt, frameArt, loadArt } from '../art/worksite.ts'
 import { DEFS } from '../data/units.ts'
@@ -161,7 +162,7 @@ export class Workshop {
       arm.rotation += (goal - arm.rotation) * Math.min(1, dt * 6)
     })
     if (!type || !this.unit) return
-    const front = this.unit.built.set(k), color = parseInt(TEAM[e.owner].slice(1), 16)
+    const front = this.unit.built.set(k), color = parseInt(TEAM[team(e.owner)].slice(1), 16)
     this.unit.ghost.alpha = 0.26 + Math.sin(this.clock * 5) * 0.07
     ring.circle(0, 0, r).stroke({ width: 3, color: 0x05080c, alpha: 0.55 })
     if (k > 0) ring.moveTo(0, -r).arc(0, 0, r, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2).stroke({ width: 2.2, color, cap: 'round' })
@@ -178,7 +179,7 @@ export class Workshop {
     this.unit = null
     if (!type) return
     // Taille réelle, réduite seulement si la plateforme est trop petite.
-    const art = assembledArt(type, this.e.owner), scale = Math.min(K * unitArt(type, this.e.owner).scale, (this.spot.r * 2.5 * K) / art.width)
+    const art = assembledArt(type, team(this.e.owner)), scale = Math.min(K * unitArt(type, team(this.e.owner)).scale, (this.spot.r * 2.5 * K) / art.width)
     const ghost = sprite(art, scale), built = new Reveal(art, scale)
     ghost.tint = 0x58c8ff
     ghost.blendMode = 'add'

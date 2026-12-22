@@ -20,6 +20,7 @@ export function bindHud() {
 export function updateHud() {
   RESOURCES.forEach((name, r) => { $(`#res${r}`).innerHTML = resource(name, r) })
   $('#clock').textContent = duration(game.played)
+  $('#pause').textContent = game.net ? 'Menu' : 'Pause'
   const idle = idleWorkers().length
   $('#idle').hidden = !idle
   $('#idle').textContent = `${idle} inactif${idle > 1 ? 's' : ''}`

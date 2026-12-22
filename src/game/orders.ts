@@ -3,6 +3,7 @@ import { blip } from '../audio/sound.ts'
 import { DEFS } from '../data/units.ts'
 import { ORDER_COLOR } from '../render/routes.ts'
 import { canHit } from '../sim/combat.ts'
+import { applyCommand, type Command } from '../sim/commands.ts'
 import { isHotspot, type Ent, type Order } from '../sim/types.ts'
 import { say } from '../ui/log.ts'
 import { mine, mobile } from './selection.ts'
@@ -12,15 +13,22 @@ import { camera, ENEMY, game, ME, overlay, selection } from './state.ts'
 const SNAP = 2.2
 const ids = (us: Ent[]) => us.map(e => e.id)
 
+/** Exécute une commande : tout de suite en solo, au prochain tour commun en ligne. */
+export function issue(c: Command) {
+  if (game.net) game.net.command(c)
+  else applyCommand(game.sim, ME, c)
+}
+const order = (us: Ent[], o: Order, queued: boolean) => { if (us.length) issue({ t: 'order', ids: ids(us), order: o, queued }) }
+
 /** Clic droit : l'ordre dépend de la cible. */
 export function commandAt(x: number, y: number, target: Ent | undefined, queued: boolean) {
   const units = mobile()
   if (!units.length) { setRally(x, y); return }
-  const { able, order } = contextOrder(units, target)
-  if (order) game.sim.order(ids(able), order, queued)
-  const others = order ? units.filter(e => !able.includes(e)) : units
-  game.sim.order(ids(others), { t: 'move', x, y }, queued)
-  overlay.ping(x, y, ORDER_COLOR[order?.t ?? 'move'])
+  const { able, order: special } = contextOrder(units, target)
+  if (special) order(able, special, queued)
+  const others = special ? units.filter(e => !able.includes(e)) : units
+  order(others, { t: 'move', x, y }, queued)
+  overlay.ping(x, y, ORDER_COLOR[special?.t ?? 'move'])
   overlay.flashOrders()
   blip(340, 0.05, 0.03)
 }
@@ -39,14 +47,14 @@ function contextOrder(units: Ent[], target: Ent | undefined): { able: Ent[]; ord
 }
 
 function setRally(x: number, y: number) {
-  for (const b of mine()) if (b.def.trains.length) {
-    b.rally = { x, y }
-    overlay.ping(x, y, ORDER_COLOR.move)
-  }
+  const makers = mine().filter(b => b.def.trains.length)
+  if (!makers.length) return
+  issue({ t: 'rally', ids: ids(makers), x, y })
+  overlay.ping(x, y, ORDER_COLOR.move)
 }
 
 export function attackAt(x: number, y: number, target: Ent | undefined, queued: boolean) {
-  game.sim.order(ids(mobile()), target?.owner === ENEMY ? { t: 'attack', id: target.id } : { t: 'amove', x, y }, queued)
+  order(mobile(), target?.owner === ENEMY ? { t: 'attack', id: target.id } : { t: 'amove', x, y }, queued)
   overlay.ping(x, y, ORDER_COLOR.amove)
   overlay.flashOrders()
   if (!queued) game.attacking = false
@@ -55,7 +63,7 @@ export function attackAt(x: number, y: number, target: Ent | undefined, queued: 
 }
 
 export function recycle(target: Ent, queued: boolean) {
-  game.sim.order(ids(mobile()), { t: 'harvest', id: target.id }, queued)
+  order(mobile(), { t: 'harvest', id: target.id }, queued)
   overlay.flashOrders()
   say(`Recyclage : ${target.def.name}`)
 }
@@ -87,7 +95,7 @@ export function placeBuilding(more: boolean) {
   }
   const engineers = mine().filter(e => e.type === 'engineer')
   const queued = more || engineers.some(e => e.orders[0]?.t === 'build')
-  game.sim.order(ids(engineers), { t: 'build', type: g.type, tx: g.tx, ty: g.ty }, queued)
+  order(engineers, { t: 'build', type: g.type, tx: g.tx, ty: g.ty }, queued)
   overlay.flashOrders()
   blip(440)
   if (more) return

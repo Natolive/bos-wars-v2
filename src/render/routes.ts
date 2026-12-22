@@ -5,6 +5,7 @@ import type { Sim } from '../sim/sim.ts'
 import type { Ent, Order } from '../sim/types.ts'
 import { isKnown } from '../sim/vision.ts'
 import type { Camera } from './camera.ts'
+import { ME } from './side.ts'
 import { T } from './textures.ts'
 
 /** Bleu : déplacement ; rouge : attaque ; jaune : récolte ; vert : construction. */
@@ -12,7 +13,7 @@ export const ORDER_COLOR: Record<Order['t'], number> = { move: 0x7fe3ff, amove: 
 
 /** `sinceOrder` : secondes depuis le dernier ordre ; le tracé brille puis s'estompe. */
 export function drawRoutes(o: Graphics, sim: Sim, selection: Set<number>, camera: Camera, alpha: number, time: number, sinceOrder: number) {
-  const z = 1 / camera.zoom, us = [...selection].map(i => sim.ents.get(i)).filter((e): e is Ent => !!e && e.owner === 0 && e.orders.length > 0)
+  const z = 1 / camera.zoom, us = [...selection].map(i => sim.ents.get(i)).filter((e): e is Ent => !!e && e.owner === ME && e.orders.length > 0)
   if (!us.length) return
   const hot = Math.max(0, 1 - sinceOrder / 1.6), dashed = us.length <= 16
   const a = (0.3 + hot * 0.65) * (us.length > 16 ? 0.6 : 1), width = (1.6 + hot * 1.4) * z
@@ -46,7 +47,7 @@ export function drawRoutes(o: Graphics, sim: Sim, selection: Set<number>, camera
   }
   // Cible : crochets qui se resserrent dessus au moment du clic.
   for (const [g, color] of targets) {
-    if (!isKnown(sim, g, 0)) continue
+    if (!isKnown(sim, g, ME)) continue
     const b = g.def.kind === 'building' || g.owner < 0, m = 0.12 + hot * hot * 0.7
     const w = (b ? g.def.size[0] / 2 : g.def.radius + 0.1) + m, h = (b ? g.def.size[1] / 2 : g.def.radius + 0.1) + m, l = Math.min(0.5, w * 0.5)
     const cx = b ? g.x : g.px + (g.x - g.px) * alpha, cy = b ? g.y : g.py + (g.y - g.py) * alpha

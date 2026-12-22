@@ -9,6 +9,7 @@ import { cancelTraining, issueOrder, queueTraining, stopUnits } from './orders.t
 import { HZ, type MapData, type Order } from './types.ts'
 import { checkEnd, updateVision } from './vision.ts'
 import { World } from './world.ts'
+import { hypot } from '../util/math.ts'
 
 export class Sim extends World {
   constructor(map: MapData, seed = 1) {
@@ -16,7 +17,7 @@ export class Sim extends World {
     this.refreshBuckets(); updateVision(this)
     // Les abords de la base sont déjà cartographiés : on voit ses premiers points chauds.
     for (const e of this.ents.values()) if (e.type === 'vault' && e.owner >= 0)
-      for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) if (Math.hypot(x + 0.5 - e.x, y + 0.5 - e.y) < 15) this.players[e.owner].explored[y * this.w + x] = 1
+      for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) if (hypot(x + 0.5 - e.x, y + 0.5 - e.y) < 15) this.players[e.owner].explored[y * this.w + x] = 1
   }
 
   step() {

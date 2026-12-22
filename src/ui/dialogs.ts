@@ -22,10 +22,14 @@ const SHORTCUTS = [
 ]
 
 export function bindDialogs() {
-  $('#dialog').addEventListener('cancel', e => { if (game.over) e.preventDefault(); else resume() })
+  $('#dialog').addEventListener('cancel', e => { if (game.over) e.preventDefault(); else onCancel?.() })
 }
 
-function open(html: string, actions: Action[]) {
+let onCancel: (() => void) | undefined
+
+/** `cancel` : effet de la touche Échap ; absent, elle choisit la dernière action. */
+export function openDialog(html: string, actions: Action[], cancel?: () => void) {
+  onCancel = cancel ?? actions.at(-1)!.run
   const dialog = $<HTMLDialogElement>('#dialog'), row = el('<div class="btns"></div>')
   for (const { label, run, main } of actions) {
     const b = el(`<button class="${main ? 'main' : ''}">${label}</button>`)
@@ -34,33 +38,32 @@ function open(html: string, actions: Action[]) {
   }
   dialog.innerHTML = html
   dialog.append(row)
-  dialog.showModal()
+  if (!dialog.open) dialog.showModal()
 }
 
 const resume = () => { game.paused = false }
 
 export function showPause() {
   if (game.over) return
-  game.paused = true
+  game.paused = !game.net // en ligne, la partie continue derrière
   const rows = SHORTCUTS.map(([action, key]) => `<tr><td>${action}</td><td>${key}</td></tr>`).join('')
-  open(`<h2>Pause</h2><p>${CATALOG[game.config.map].data.title}, ${duration(game.played)}</p><table>${rows}</table>`, [
+  openDialog(`<h2>${game.net ? 'Menu' : 'Pause'}</h2><p>${CATALOG[game.config.map].data.title}, ${duration(game.played)}</p><table>${rows}</table>`, [
     { label: 'Reprendre', run: resume, main: true },
-    { label: 'Recommencer', run: restart },
-    { label: 'Quitter', run: startDemo },
-  ])
+    ...(game.net ? [{ label: 'Abandonner', run: startDemo }] : [{ label: 'Recommencer', run: restart }, { label: 'Quitter', run: startDemo }]),
+  ], resume)
 }
 
-export function showResult() {
+/** `forfeit` : l'adversaire en ligne est parti. */
+export function showResult(forfeit = false) {
   game.over = game.paused = true
-  const { players, winner } = game.sim, won = winner === ME
+  const { players, winner } = game.sim, won = forfeit || winner === ME
   const row = (label: string, value: (p: Player) => number) =>
     `<tr><td>${label}</td><td class="num">${fmt(value(players[ME]))}</td><td class="num">${fmt(value(players[ENEMY]))}</td></tr>`
-  open(`<h2>${won ? 'Victoire' : 'Défaite'}</h2>
-    <p>${won ? 'La base ennemie est détruite' : 'Votre base est tombée'} après ${duration(game.played)} de combat.</p>
+  openDialog(`<h2>${won ? 'Victoire' : 'Défaite'}</h2>
+    <p>${forfeit ? 'Votre adversaire a quitté la partie' : won ? 'La base ennemie est détruite' : 'Votre base est tombée'} après ${duration(game.played)} de combat.</p>
     <table><tr><th></th><th>Vous</th><th>Ennemi</th></tr>
     ${row('Unités et bâtiments produits', p => p.made)}${row('Ennemis détruits', p => p.kills)}
     ${row('Énergie produite', p => p.total[0])}${row('Magma produit', p => p.total[1])}</table>`, [
-    { label: 'Rejouer', run: restart, main: true },
-    { label: 'Changer de carte', run: startDemo },
+    ...(game.net ? [{ label: 'Retour au menu', run: startDemo, main: true }] : [{ label: 'Rejouer', run: restart, main: true }, { label: 'Changer de carte', run: startDemo }]),
   ])
 }

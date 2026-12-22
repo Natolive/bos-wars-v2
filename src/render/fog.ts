@@ -2,6 +2,7 @@
 import { Sprite, type Texture } from 'pixi.js'
 import { canvas } from '../art/canvas.ts'
 import type { Sim } from '../sim/sim.ts'
+import { ME } from './side.ts'
 import { T, texture } from './textures.ts'
 
 const SCALE = 6
@@ -31,7 +32,7 @@ export class Fog {
 
   /** `rate` : part du chemin parcouru vers l'opacité voulue. */
   update(rate = 0.16) {
-    const { small, big, img, level } = this, p = this.sim.players[0]
+    const { small, big, img, level } = this, p = this.sim.players[ME]
     for (let i = 0; i < level.length; i++) {
       const goal = p.visible[i] ? 0 : p.explored[i] ? 0.5 : 1; level[i] += (goal - level[i]) * rate
       img.data[i * 4] = 5; img.data[i * 4 + 1] = 9; img.data[i * 4 + 2] = 15; img.data[i * 4 + 3] = level[i] * 255

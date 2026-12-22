@@ -3,6 +3,7 @@ import type { Def } from '../data/units.ts'
 import { clearPath, reach, turn } from './movement.ts'
 import { type Ent, TILE } from './types.ts'
 import type { World } from './world.ts'
+import { atan2, cos, hypot, sin } from '../util/math.ts'
 
 /** Rayon dans lequel une unité inactive vient en aide à une alliée. */
 const HELP_RANGE = 7
@@ -34,7 +35,7 @@ export function fight(world: World, e: Ent): boolean {
   if (g && !forced && (!world.isSeen(g, e.owner) || world.between(e, g) > Math.max(d.range, 6) + 2)) g = undefined
   if (!forced && (!g || !g.def.range || e.stuck > 1) && (world.tick + e.id) % 8 === 0) g = acquire(world, e) ?? g
   e.auto = g?.id ?? 0
-  if (g) turn(e, Math.atan2(g.y - e.y, g.x - e.x))
+  if (g) turn(e, atan2(g.y - e.y, g.x - e.x))
   if (e.phase < 0) {
     if (!g) return false
     if (world.between(e, g) > d.range) {
@@ -58,7 +59,7 @@ function shoot(world: World, e: Ent, g: Ent) {
   }
   world.events.push({ t: 'fire', e, x: tx, y: ty, missile: e.def.missile })
   if (e.def.missile === 'bullet') { hit(world, e, g); return }
-  const dur = Math.max(1, Math.hypot(tx - e.x, ty - e.y) / (e.type === 'cannon' ? 20 / TILE : 16 / TILE))
+  const dur = Math.max(1, hypot(tx - e.x, ty - e.y) / (e.type === 'cannon' ? 20 / TILE : 16 / TILE))
   world.shots.push({ x: e.x, y: e.y, sx: e.x, sy: e.y, ex: tx, ey: ty, px: e.x, py: e.y, t: 0, dur, src: e, target: g.id, missile: e.def.missile })
 }
 
@@ -70,7 +71,7 @@ export function updateShots(world: World) {
     if (k < 1) return true
     world.events.push({ t: 'impact', x: s.x, y: s.y, missile: s.missile })
     const hits = new Set<Ent>()
-    for (const g of world.near(s.x, s.y, 1.5)) if (Math.hypot(g.x - s.x, g.y - s.y) < 0.8) hits.add(g)
+    for (const g of world.near(s.x, s.y, 1.5)) if (hypot(g.x - s.x, g.y - s.y) < 0.8) hits.add(g)
     const b = world.get(world.occ[world.cell(s.x, s.y)]); if (b) hits.add(b)
     // Contrairement à l'original, pas de tir ami.
     for (const g of hits) if (g.owner >= 0 && g.owner !== s.src.owner && canHit(s.src.def, g)) hit(world, s.src, g)
@@ -102,7 +103,7 @@ function hit(world: World, src: Ent, g: Ent) {
   if (src.dead || g.def.kind === 'building' || g.orders.length) return
   if (canHit(g.def, src)) respond(world, g, src)
   else if (!g.def.range) { // les unités non armées s'éloignent
-    const a = Math.atan2(g.y - src.y, g.x - src.x)
-    g.orders.push({ t: 'move', x: Math.min(world.w - 1, Math.max(1, g.x + Math.cos(a) * 5)), y: Math.min(world.h - 1, Math.max(1, g.y + Math.sin(a) * 5)) })
+    const a = atan2(g.y - src.y, g.x - src.x)
+    g.orders.push({ t: 'move', x: Math.min(world.w - 1, Math.max(1, g.x + cos(a) * 5)), y: Math.min(world.h - 1, Math.max(1, g.y + sin(a) * 5)) })
   }
 }

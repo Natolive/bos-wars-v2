@@ -1,5 +1,6 @@
 // Recherche de chemin A* sur la grille, avec lissage du trajet.
 import type { World } from './world.ts'
+import { hypot } from '../util/math.ts'
 
 /** Détour accepté, en cases, pour éviter une case occupée par une unité à l'arrêt. */
 const CROWD_COST = 3
@@ -27,7 +28,7 @@ export class Pathfinder {
     const W = this.world.w, run = ++this.run
     let sx = Math.min(W - 1, Math.max(0, e.x | 0)), sy = Math.min(this.world.h - 1, Math.max(0, e.y | 0))
     if (this.world.blocked(sx, sy)) { const f = this.world.freeNear(sx, sy); if (!f) return []; [sx, sy] = f }
-    const dist = (i: number, j: number) => Math.hypot(Math.max(x - i - 0.5, 0, i + 0.5 - x - w), Math.max(y - j - 0.5, 0, j + 0.5 - y - h))
+    const dist = (i: number, j: number) => hypot(Math.max(x - i - 0.5, 0, i + 0.5 - x - w), Math.max(y - j - 0.5, 0, j + 0.5 - y - h))
     const goal = Math.max(range, w ? 0.75 : 0.71)
     const heapF: number[] = [], heapN: number[] = []
     const push = (n: number, f: number) => {
@@ -95,11 +96,11 @@ export class Pathfinder {
 
   /** Vrai si rien ne gêne une unité allant en ligne droite d'un point à l'autre. */
   private clear(x0: number, y0: number, x1: number, y1: number) {
-    const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d * 4), nx = (-(y1 - y0) / (d || 1)) * 0.3, ny = ((x1 - x0) / (d || 1)) * 0.3
+    const d = hypot(x1 - x0, y1 - y0), n = Math.ceil(d * 4), nx = (-(y1 - y0) / (d || 1)) * 0.3, ny = ((x1 - x0) / (d || 1)) * 0.3
     for (let i = 1; i <= n; i++) {
       const x = x0 + ((x1 - x0) * i) / n, y = y0 + ((y1 - y0) * i) / n
       if (this.world.blocked((x + nx) | 0, (y + ny) | 0) || this.world.blocked((x - nx) | 0, (y - ny) | 0)) return false
-      if (i < n && Math.hypot(x - x0, y - y0) > 1 && this.world.crowded(x | 0, y | 0)) return false
+      if (i < n && hypot(x - x0, y - y0) > 1 && this.world.crowded(x | 0, y | 0)) return false
     }
     return true
   }

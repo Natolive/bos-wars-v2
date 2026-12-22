@@ -4,6 +4,7 @@ import { CATALOG } from '../data/catalog.ts'
 import { startMatch } from '../game/match.ts'
 import { game, type MatchConfig } from '../game/state.ts'
 import { $, el } from './dom.ts'
+import { setupLobby } from './lobby.ts'
 import { paintMap } from './minimap.ts'
 import { restoreSpeed, setSpeed, speedLabel, SPEEDS } from './speed.ts'
 
@@ -29,6 +30,7 @@ export function setupMenu() {
   const describe = () => { blurb.textContent = CATALOG[read('map')].blurb }
   form.onchange = describe
   describe()
+  setupLobby(read)
   form.onsubmit = e => {
     e.preventDefault()
     void unlock()

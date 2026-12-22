@@ -1,12 +1,12 @@
 # Bos Wars, version web
 
-Remake de [Bos Wars](https://www.boswars.org/) jouable dans le navigateur, en solo contre l'IA.
+Remake de [Bos Wars](https://www.boswars.org/) jouable dans le navigateur, en solo contre l'IA ou à deux en ligne.
 PixiJS (WebGL), TypeScript, Vite.
 
 ```sh
 nvm use          # Node 22
 npm install
-npm run dev      # jouer en local
+npm run dev      # jouer en local, multijoueur compris
 npm test         # règles, cartes, et parties complètes IA contre IA
 npm run build    # version statique dans dist/
 ```
@@ -18,6 +18,8 @@ npm run build    # version statique dans dist/
 | `src/data/` | Unités, bâtiments et cartes ; `classic-maps.json` est produit par `npm run maps -- <sources 2.8>` | rien |
 | `src/sim/` | Règles du jeu à 30 cycles/s, sans DOM. `world.ts` porte l'état, `sim.ts` enchaîne les systèmes (économie, comportement, combat, déplacement, vision) | `data` |
 | `src/ai/` | Adversaire : plans `default`, `rush`, `tankrush`, production, placement, repérage de l'ennemi (`scout.ts`), conduite des assauts (`assault.ts`) | `sim`, `data` |
+| `src/net/` | Protocole en ligne et liaison avec le serveur | rien |
+| `server/` | Salons à deux joueurs (`rooms.ts`), et serveur de production (`index.ts`) | `src/net` |
 | `src/art/` | Tous les graphismes, dessinés en code ; `worksite.ts` pour les grues, charpentes et bras | `data` |
 | `src/render/` | Affichage PixiJS : caméra, entités, chantiers, ateliers et tourelles animés, particules, brouillard, itinéraires | `art`, `sim` |
 | `src/audio/` | Sons | rien |
@@ -26,6 +28,13 @@ npm run build    # version statique dans dist/
 | `src/ui/` | HUD, commandes, mini-carte, menu, dialogues | `game` |
 
 Pour ajouter une unité : ses valeurs dans `data/units.ts`, son dessin dans `art/units.ts`, et son nom dans `trains` du bâtiment qui la produit.
+
+## Multijoueur
+
+Seules les commandes circulent (`src/sim/commands.ts`) : le serveur les regroupe en tours et chaque navigateur calcule la même partie.
+La simulation doit donc rester déterministe : ni `Math.random`, ni `Math.sin` ou `Math.hypot` dans `src/sim/` et `src/data/`, mais `sim.rand()` et `src/util/math.ts`.
+Une empreinte de l'état est comparée toutes les dix secondes de jeu. Une coupure de moins de 30 s met la partie en attente.
+Mettre en ligne une nouvelle version coupe les parties en cours.
 
 ## Mise en ligne
 
@@ -40,7 +49,7 @@ Revenir à l'une des trois dernières versions, sur le serveur : `/srv/boswars/d
 - On perd quand il ne reste ni bâtiment ni ingénieur (et non la dernière unité).
 - Minimum de 2000 énergie et 1000 magma au départ, car certaines cartes commencent à zéro.
 - L'IA construit des centrales et des pompes en plus de son script quand elle manque de ressources.
-- Absents pour l'instant : marine, silo nucléaire, transport de troupes, campagnes, multijoueur, sauvegarde.
+- Absents pour l'instant : marine, silo nucléaire, transport de troupes, campagnes, sauvegarde.
 
 ## Licence
 

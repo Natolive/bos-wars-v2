@@ -1,2 +1,8 @@
 *
 !dist
+!server
+!src
+src/*
+!src/net
+!package.json
+!package-lock.json

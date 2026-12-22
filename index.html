@@ -23,6 +23,7 @@
     <section id="map"><canvas id="mini" aria-label="Mini-carte"></canvas></section>
     <section id="info"></section>
     <section id="cmd"></section>
+    <div id="wait" role="status" hidden></div>
     <div id="tip" role="tooltip" hidden></div>
   </div>
 
@@ -35,7 +36,14 @@
         <fieldset><legend>Difficulté</legend><div class="seg" id="difficulty"></div></fieldset>
         <fieldset><legend>Vitesse</legend><div class="seg" id="speeds"></div></fieldset>
       </div>
-      <button id="play" type="submit">Lancer la partie</button>
+      <button id="play" type="submit">Lancer la partie contre l’IA</button>
+      <fieldset><legend>Contre un ami, en ligne</legend>
+        <div id="online">
+          <button id="create" type="button">Créer une partie</button>
+          <input id="code" aria-label="Code de la partie" placeholder="Code reçu" maxlength="5" autocomplete="off" spellcheck="false">
+          <button id="join" type="button">Rejoindre</button>
+        </div>
+      </fieldset>
     </form>
   </main>
 

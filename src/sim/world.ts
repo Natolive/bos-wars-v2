@@ -3,6 +3,7 @@
 import { DEFS } from '../data/units.ts'
 import { Pathfinder } from './pathfinding.ts'
 import { HZ, isHotspot, isStatic, type Ent, type Ev, type MapData, type Player, type Shot } from './types.ts'
+import { hypot } from '../util/math.ts'
 
 export class World {
   w: number
@@ -188,9 +189,9 @@ export class World {
 
   /** Distance en cases entre un point et l'emprise d'une entité */
   dist(x: number, y: number, e: Ent) {
-    if (!isStatic(e.def)) return Math.max(0, Math.hypot(e.x - x, e.y - y) - 0.5)
+    if (!isStatic(e.def)) return Math.max(0, hypot(e.x - x, e.y - y) - 0.5)
     const [w, h] = e.def.size
-    return Math.hypot(Math.max(e.tx - x, 0, x - e.tx - w), Math.max(e.ty - y, 0, y - e.ty - h))
+    return hypot(Math.max(e.tx - x, 0, x - e.tx - w), Math.max(e.ty - y, 0, y - e.ty - h))
   }
 
   /** Distance entre deux entités, la même dans les deux sens : un bâtiment compte depuis son bord. */
@@ -198,7 +199,7 @@ export class World {
     if (!isStatic(a.def)) return this.dist(a.x, a.y, b)
     if (!isStatic(b.def)) return this.dist(b.x, b.y, a)
     const [aw, ah] = a.def.size, [bw, bh] = b.def.size
-    return Math.hypot(Math.max(a.tx - b.tx - bw, 0, b.tx - a.tx - aw), Math.max(a.ty - b.ty - bh, 0, b.ty - a.ty - ah))
+    return hypot(Math.max(a.tx - b.tx - bw, 0, b.tx - a.tx - aw), Math.max(a.ty - b.ty - bh, 0, b.ty - a.ty - ah))
   }
 
   /** `player` limite aux cases explorées ; -1 = sans limite (l'IA voit les points chauds, comme dans l'original). */

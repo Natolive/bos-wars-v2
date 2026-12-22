@@ -2,9 +2,10 @@
 import { icon } from '../art/icon.ts'
 import { blip } from '../audio/sound.ts'
 import { BUILDABLE, DEFS } from '../data/units.ts'
-import { cancel } from '../game/orders.ts'
+import { cancel, issue } from '../game/orders.ts'
 import { mine } from '../game/selection.ts'
 import { game, selection } from '../game/state.ts'
+import { MAX_QUEUE } from '../sim/orders.ts'
 import { HZ, type Ent } from '../sim/types.ts'
 import { $, el, fmt } from './dom.ts'
 import { say } from './log.ts'
@@ -78,7 +79,7 @@ function unitCommands(units: Ent[]): Command[] {
     key: 'a', svg: SVG.attack, title: 'Attaquer en avançant', hint: 'Puis cliquez une destination ou une cible.', on: game.attacking,
     run: () => { game.attacking = true; game.placing = null; game.panelsDirty = true },
   })
-  list.push({ key: 's', svg: SVG.stop, title: 'Stop', hint: 'Annule les ordres en cours.', run: () => game.sim.stop(selection) })
+  list.push({ key: 's', svg: SVG.stop, title: 'Stop', hint: 'Annule les ordres en cours.', run: () => issue({ t: 'stop', ids: [...selection] }) })
   return list
 }
 
@@ -86,10 +87,9 @@ function train(type: string, rate: readonly number[]): Command {
   return {
     ...product(type, rate),
     run: shift => {
-      for (let i = 0; i < (shift ? 5 : 1); i++) { // réparti sur le bâtiment le moins chargé
-        const b = mine().sort((a, b) => a.queue.length - b.queue.length)[0]
-        if (!b || !game.sim.train(b.id, type)) { say('File d’attente pleine.', true); return }
-      }
+      const makers = mine()
+      if (makers.every(b => b.queue.length >= MAX_QUEUE)) { say('File d’attente pleine.', true); return }
+      issue({ t: 'train', ids: makers.map(b => b.id), type, count: shift ? 5 : 1 })
       blip(480)
     },
   }
@@ -105,7 +105,7 @@ const DEMOLISH: Command = {
       return
     }
     game.demolishUntil = 0
-    for (const e of mine()) game.sim.destroy(e.id)
+    issue({ t: 'destroy', ids: mine().map(e => e.id) })
     selection.clear()
   },
 }

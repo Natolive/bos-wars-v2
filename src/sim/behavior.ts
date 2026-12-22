@@ -5,6 +5,7 @@ import { requested } from './economy.ts'
 import { clearPath, evict, face, go, goTo, reach } from './movement.ts'
 import { type Ent, HZ, isHotspot } from './types.ts'
 import type { World } from './world.ts'
+import { hypot } from '../util/math.ts'
 
 /** Distance de poursuite, en cases, d'une unité sans ordre. */
 const LEASH = 10
@@ -34,7 +35,7 @@ export function updateUnit(world: World, e: Ent) {
         e.orders[0] = { t: 'repair', id: there.id }; return
       }
       if (!world.canPlace(o.type, o.tx, o.ty)) return done()
-      const near = Math.hypot(Math.max(o.tx - e.x, 0, e.x - o.tx - w), Math.max(o.ty - e.y, 0, e.y - o.ty - h))
+      const near = hypot(Math.max(o.tx - e.x, 0, e.x - o.tx - w), Math.max(o.ty - e.y, 0, e.y - o.ty - h))
       if (near > 1) { if (go(world, e, o.tx, o.ty, 0.9, w, h) && near > 1.5) done(); return }
       const b = world.spawn(o.type, e.owner, o.tx, o.ty, true)
       b.seenBy |= 1 << e.owner
@@ -109,10 +110,10 @@ function guard(world: World, e: Ent) {
   const { x, y } = e
   if (fight(world, e)) {
     e.post ??= { x, y }
-    if (e.phase >= 0 || Math.hypot(e.x - e.post.x, e.y - e.post.y) < LEASH) return
+    if (e.phase >= 0 || hypot(e.x - e.post.x, e.y - e.post.y) < LEASH) return
     e.auto = 0
     e.orders.push({ t: 'move', ...e.post })
-  } else if (e.post && Math.hypot(x - e.post.x, y - e.post.y) > 1.5) e.orders.push({ t: 'amove', ...e.post })
+  } else if (e.post && hypot(x - e.post.x, y - e.post.y) > 1.5) e.orders.push({ t: 'amove', ...e.post })
   else return
   e.post = null
   clearPath(e)
@@ -122,7 +123,7 @@ function heal(world: World, e: Ent): boolean {
   let best: Ent | undefined, bd = 6
   for (const g of world.near(e.x, e.y, 6)) {
     if (g.owner !== e.owner || g === e || g.def.kind !== 'infantry' || g.hp >= g.def.hp) continue
-    const d = Math.hypot(g.x - e.x, g.y - e.y); if (d < bd) { bd = d; best = g }
+    const d = hypot(g.x - e.x, g.y - e.y); if (d < bd) { bd = d; best = g }
   }
   if (!best) return false
   if (bd > 1.3) { go(world, e, best.x, best.y, 1); return true }

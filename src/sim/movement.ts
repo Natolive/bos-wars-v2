@@ -1,15 +1,16 @@
 // Déplacement, orientation et espacement des unités.
 import { type Ent, HZ, isStatic, TILE } from './types.ts'
 import type { World } from './world.ts'
+import { atan2, cos, hypot, sin } from '../util/math.ts'
 
 export function turn(e: Ent, a: number) {
-  const diff = Math.atan2(Math.sin(a - e.aim), Math.cos(a - e.aim))
+  const diff = atan2(sin(a - e.aim), cos(a - e.aim))
   e.aim += Math.max(-0.25, Math.min(0.25, diff))
 }
 
 export function clearPath(e: Ent) { e.path = []; e.pathKey = ''; e.repath = 0 }
 
-export function face(e: Ent, x: number, y: number) { e.dir = e.aim = Math.atan2(y - e.y, x - e.x) }
+export function face(e: Ent, x: number, y: number) { e.dir = e.aim = atan2(y - e.y, x - e.x) }
 
 export function reach(world: World, e: Ent, g: Ent, range: number) {
   return isStatic(g.def) ? go(world, e, g.tx, g.ty, range, g.def.size[0], g.def.size[1]) : go(world, e, g.x, g.y, range)
@@ -23,7 +24,7 @@ export function goTo(world: World, e: Ent, x: number, y: number) {
 
 /** Avance vers un rectangle (ou un point si w = 0). Vrai quand l'unité ne peut plus s'approcher. */
 export function go(world: World, e: Ent, x: number, y: number, range = 0.12, w = 0, h = 0): boolean {
-  const left = () => Math.hypot(Math.max(x - e.x, 0, e.x - x - w), Math.max(y - e.y, 0, e.y - y - h))
+  const left = () => hypot(Math.max(x - e.x, 0, e.x - x - w), Math.max(y - e.y, 0, e.y - y - h))
   if (left() <= range) return true
   if (e.def.kind === 'air') return advance(e, Math.min(x + w, Math.max(x, e.x)), Math.min(y + h, Math.max(y, e.y))) && left() <= range
   const key = `${x | 0},${y | 0},${range.toFixed(1)}`
@@ -50,7 +51,7 @@ export function go(world: World, e: Ent, x: number, y: number, range = 0.12, w =
 function probe(world: World, e: Ent) {
   const since = world.tick - e.probe.tick
   if (since < HZ) return
-  const expected = (e.def.speed / TILE) * HZ, moved = Math.hypot(e.x - e.probe.x, e.y - e.probe.y)
+  const expected = (e.def.speed / TILE) * HZ, moved = hypot(e.x - e.probe.x, e.y - e.probe.y)
   e.stuck = since === HZ && moved < expected * 0.25 ? e.stuck + 1 : 0
   if (e.stuck) e.repath = 0
   e.probe = { x: e.x, y: e.y, tick: world.tick }
@@ -58,9 +59,9 @@ function probe(world: World, e: Ent) {
 
 /** Vrai si le point est atteint. */
 function advance(e: Ent, x: number, y: number): boolean {
-  const v = e.def.speed / TILE, dx = x - e.x, dy = y - e.y, d = Math.hypot(dx, dy)
+  const v = e.def.speed / TILE, dx = x - e.x, dy = y - e.y, d = hypot(dx, dy)
   e.moving = true
-  const a = Math.atan2(dy, dx), diff = Math.atan2(Math.sin(a - e.dir), Math.cos(a - e.dir))
+  const a = atan2(dy, dx), diff = atan2(sin(a - e.dir), cos(a - e.dir))
   e.dir += Math.max(-0.22, Math.min(0.22, diff))
   if (!e.auto) turn(e, e.dir)
   if (d <= v) { e.x = x; e.y = y; return true }
@@ -90,14 +91,14 @@ export function separateUnits(world: World) {
     for (const o of world.near(e.x, e.y, 1.6)) {
       if (o === e || (o.def.kind === 'air') !== air) continue
       const min = e.def.radius + o.def.radius
-      let dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy)
+      let dx = e.x - o.x, dy = e.y - o.y, d = hypot(dx, dy)
       if (d >= min) continue
-      if (d < 0.01) { dx = Math.cos(e.id); dy = Math.sin(e.id); d = 1 }
+      if (d < 0.01) { dx = cos(e.id); dy = sin(e.id); d = 1 }
       // Une unité inactive s'efface sur le côté devant une alliée en marche, qui garde son cap.
       const ally = o.owner === e.owner
       if (ally && o.moving && isFree(e)) {
-        const side = Math.sign(Math.cos(o.dir) * dy - Math.sin(o.dir) * dx) || 1
-        ox -= Math.sin(o.dir) * side * YIELD; oy += Math.cos(o.dir) * side * YIELD
+        const side = Math.sign(cos(o.dir) * dy - sin(o.dir) * dx) || 1
+        ox -= sin(o.dir) * side * YIELD; oy += cos(o.dir) * side * YIELD
         continue
       }
       const k = ((min - d) / min) * (ally && e.moving && isFree(o) ? 0.03 : 0.09)

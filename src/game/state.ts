@@ -1,12 +1,11 @@
 // État de la partie côté joueur, partagé par les entrées et l'interface.
 import type { AI } from '../ai/ai.ts'
 import type { Strategy } from '../ai/scripts.ts'
+import type { Client } from '../net/client.ts'
 import { Renderer } from '../render/renderer.ts'
 import type { Sim } from '../sim/sim.ts'
 
-/** Numéros de joueur. */
-export const ME = 0
-export const ENEMY = 1
+export { ENEMY, ME, playAs } from '../render/side.ts'
 
 export interface MatchConfig { map: string; strategy: Strategy | 'random'; difficulty: number }
 
@@ -17,6 +16,8 @@ export const selection = overlay.selection
 export const game = {
   sim: undefined as unknown as Sim, // créée par start() avant la première image
   ais: [] as AI[],
+  /** liaison avec l'adversaire, en ligne seulement */
+  net: null as Client | null,
   mode: 'menu' as 'menu' | 'game',
   config: { map: 'delta', strategy: 'default', difficulty: 3 } as MatchConfig,
   paused: false,

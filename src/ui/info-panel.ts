@@ -1,8 +1,9 @@
 // Panneau de la sélection : fiche d'une entité, ou résumé d'un groupe.
 import { icon } from '../art/icon.ts'
 import { DEFS } from '../data/units.ts'
+import { issue } from '../game/orders.ts'
 import { select } from '../game/selection.ts'
-import { game, ME } from '../game/state.ts'
+import { ENEMY, game, ME } from '../game/state.ts'
 import { HZ, isHotspot, type Ent, type Order } from '../sim/types.ts'
 import { $, el, fmt } from './dom.ts'
 
@@ -17,7 +18,7 @@ export function refreshInfo(entities: Ent[]) {
 }
 
 function card(e: Ent) {
-  const nodes = [el(`<div class="one"><img alt="" src="${icon(e.type, Math.max(0, e.owner))}"><div><h2>${e.def.name}</h2>${e.owner >= 0 ? '<div class="hp"><i></i></div>' : ''}<p class="state num"></p><p>${stats(e)}</p></div></div>`)]
+  const nodes = [el(`<div class="one"><img alt="" src="${icon(e.type, e.owner === ENEMY ? 1 : 0)}"><div><h2>${e.def.name}</h2>${e.owner >= 0 ? '<div class="hp"><i></i></div>' : ''}<p class="state num"></p><p>${stats(e)}</p></div></div>`)]
   if (e.owner === ME && e.queue.length) nodes.push(queue(e))
   return nodes
 }
@@ -34,7 +35,7 @@ function queue(e: Ent) {
   const box = el('<div class="queue"></div>')
   e.queue.forEach((type, i) => {
     const { name } = DEFS[type], b = el(`<button title="Annuler : ${name}"><img alt="${name}" src="${icon(type)}">${i ? '' : '<i></i>'}</button>`)
-    b.onclick = () => { game.sim.cancelTrain(e.id, i); game.panelsDirty = true }
+    b.onclick = () => { issue({ t: 'cancelTrain', id: e.id, index: i, type }); game.panelsDirty = true }
     box.append(b)
   })
   return box

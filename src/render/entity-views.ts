@@ -11,6 +11,7 @@ import { isKnown } from '../sim/vision.ts'
 import type { Camera } from './camera.ts'
 import { GunMount } from './gun-mount.ts'
 import type { Particles } from './particles.ts'
+import { ME, team } from './side.ts'
 import { glow, K, sprite, T, texture } from './textures.ts'
 import { Workshop, Worksite } from './worksite.ts'
 
@@ -70,7 +71,7 @@ export class EntityViews {
       let v = this.views.get(e.id)
       if (!v) this.views.set(e.id, (v = this.create(e)))
       const x = e.px + (e.x - e.px) * alpha, y = e.py + (e.y - e.py) * alpha
-      v.root.visible = Math.abs(x - camera.x) < hw && Math.abs(y - camera.y) < hh && isKnown(this.sim, e, 0)
+      v.root.visible = Math.abs(x - camera.x) < hw && Math.abs(y - camera.y) < hh && isKnown(this.sim, e, ME)
       if (v.root.visible) this.animate(v, e, x, y, dt)
     }
   }
@@ -90,7 +91,7 @@ export class EntityViews {
       return v
     }
     if (e.def.kind === 'building') {
-      const a = buildingArt(e.type, e.owner)
+      const a = buildingArt(e.type, team(e.owner))
       v.body = sprite(a.tex); root.addChild(v.body)
       const at = (s: Sprite, x: number, y: number) => { s.position.set(x * K - (a.w * T) / 2, y * K - (a.h * T) / 2); root.addChild(s) }
       for (const p of a.parts) {
@@ -107,7 +108,7 @@ export class EntityViews {
       place(this.layers.things); root.zIndex = e.ty + e.def.size[1] - 0.4
       return v
     }
-    const a = unitArt(e.type, e.owner), air = e.def.kind === 'air', k = K * a.scale
+    const a = unitArt(e.type, team(e.owner)), air = e.def.kind === 'air', k = K * a.scale
     v.shadow = sprite(a.body[0], k * (air ? 0.9 : 1)); v.shadow.tint = 0; v.shadow.alpha = air ? 0.28 : 0.4
     v.shadow.position.set(air ? 26 : 2.5, air ? 40 : 4); root.addChild(v.shadow)
     v.body = sprite(a.body[0], k); root.addChild(v.body)
@@ -126,7 +127,7 @@ export class EntityViews {
     if (e.owner < 0) { if (e.type === 'tree') v.body.skew.x = Math.sin(this.time * 0.9 + e.x * 0.5 + e.y * 0.3) * 0.018; return }
     if (e.def.kind === 'building') {
       // Hors de vue, on garde le dernier état aperçu.
-      const seen = e.owner === 0 || this.sim.isSeen(e, 0)
+      const seen = e.owner === ME || this.sim.isSeen(e, ME)
       if (v.site && e.progress < 0) {
         v.site.destroy(); v.site = undefined
         for (const c of v.root.children) c.visible = true
@@ -158,7 +159,7 @@ export class EntityViews {
 
   /** Fumées et vapeurs d'un bâtiment qui tourne. */
   private breathe(e: Ent, busy: boolean, dt: number) {
-    const { chimney } = buildingArt(e.type, e.owner)
+    const { chimney } = buildingArt(e.type, team(e.owner))
     if (e.type === 'magmapump' && Math.random() < dt * 5) this.particles.sparks(e.x, e.y - 0.3, 1, 1.4, 0xff8a3a, 0.12)
     if (!chimney || !busy || Math.random() > dt * 3) return
     const steam = e.def.trains.length ? { tint: 0x4a4642, a: 0.4 } : { tint: 0xe8f4ee, a: 0.2 }

@@ -1,6 +1,7 @@
 // Cartes originales, symétriques par rotation de 180° pour un départ équitable.
 import { noise, rng } from '../util/noise.ts'
 import type { MapData } from '../sim/types.ts'
+import { cos, hypot, sin } from '../util/math.ts'
 
 type P = [x: number, y: number]
 interface Plan {
@@ -18,7 +19,7 @@ interface Plan {
 
 function segment(x: number, y: number, [ax, ay]: P, [bx, by]: P) {
   const dx = bx - ax, dy = by - ay, t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)))
-  return Math.hypot(x - ax - dx * t, y - ay - dy * t)
+  return hypot(x - ax - dx * t, y - ay - dy * t)
 }
 
 export function buildMap(p: Plan): MapData {
@@ -29,7 +30,7 @@ export function buildMap(p: Plan): MapData {
     const i = y * S + x, j = S * S - 1 - i
     if (j < i) break
     let t: string = p.paint(x, y, noise(x * 0.16 + p.seed, y * 0.16) * 0.65 + noise(x * 0.4, y * 0.4 + p.seed) * 0.35)
-    const clear = (q: P, d: number) => Math.hypot(x - q[0], y - q[1]) < d || Math.hypot(S - 1 - x - q[0], S - 1 - y - q[1]) < d
+    const clear = (q: P, d: number) => hypot(x - q[0], y - q[1]) < d || hypot(S - 1 - x - q[0], S - 1 - y - q[1]) < d
     let onRoad = false
     for (const [w, ...pts] of p.roads) for (let k = 1; k < pts.length; k++)
       if (Math.min(segment(x, y, pts[k - 1], pts[k]), segment(S - 1 - x, S - 1 - y, pts[k - 1], pts[k])) < w) onRoad = true
@@ -55,11 +56,11 @@ export function buildMap(p: Plan): MapData {
   for (const [x, y] of p.weak) both('weakhotspot', x, y, 2)
   for (const [x, y] of p.rocks) for (let k = 0; k < 5; k++) both(`rock-${1 + Math.floor(r() * 5)}`, Math.round(x + (r() - 0.5) * 5), Math.round(y + (r() - 0.5) * 5), 1)
   for (let y = 1; y < S / 2; y++) for (let x = 1; x < S - 1; x++) {
-    const near = open.some(s => Math.hypot(x - s[0] - 0.5, y - s[1] - 0.5) < 3.5 || Math.hypot(S - 1 - x - s[0] - 0.5, S - 1 - y - s[1] - 0.5) < 3.5)
+    const near = open.some(s => hypot(x - s[0] - 0.5, y - s[1] - 0.5) < 3.5 || hypot(S - 1 - x - s[0] - 0.5, S - 1 - y - s[1] - 0.5) < 3.5)
     if (!road[y * S + x] && !near && noise(x * 0.19 + 40, y * 0.19 + p.seed) > 1 - p.forest && r() < 0.5) both('tree', x, y, 1)
   }
   // Quelques arbres en lisière de base : première source d'énergie.
-  for (let k = 0; k < 9; k++) { const a = Math.PI * (0.75 + k * 0.085); both('tree', Math.round(p.base[0] + Math.cos(a) * 11.5), Math.round(p.base[1] + Math.sin(a) * 11.5), 1) }
+  for (let k = 0; k < 9; k++) { const a = Math.PI * (0.75 + k * 0.085); both('tree', Math.round(p.base[0] + cos(a) * 11.5), Math.round(p.base[1] + sin(a) * 11.5), 1) }
   return { title: p.title, w: S, h: S, tiles: tiles.join(''), units, stored: [[6000, 2000], [6000, 2000]] }
 }
 
@@ -79,8 +80,8 @@ const PLANS: Record<string, Plan & { blurb: string }> = {
     title: 'Mesa écarlate', blurb: 'Couloirs étroits entre les falaises : idéal pour l’artillerie.', size: 96, seed: 58, base: [16, 47], forest: 0.2,
     paint: (x, y, n) => {
       const e = Math.min(x, y, 95 - x, 95 - y); if (e < 5 * n + 1) return 'x'
-      const ridge = Math.abs(Math.sin(x * 0.085 + 0.4) * 11 + (y < 48 ? 27 : 68) - y); if (x > 26 && x < 69 && ridge < 6.5 * n + 1.8) return 'x'
-      return Math.hypot(x - 47.5, y - 47.5) < 7 + n * 3 ? 'x' : n > 0.74 ? 'x' : 'g'
+      const ridge = Math.abs(sin(x * 0.085 + 0.4) * 11 + (y < 48 ? 27 : 68) - y); if (x > 26 && x < 69 && ridge < 6.5 * n + 1.8) return 'x'
+      return hypot(x - 47.5, y - 47.5) < 7 + n * 3 ? 'x' : n > 0.74 ? 'x' : 'g'
     },
     roads: [[3.6, [16, 47], [34, 40], [47, 36], [62, 40], [79, 48]], [3.4, [16, 47], [22, 14], [47, 11], [73, 14], [79, 48]], [2.4, [30, 38], [33, 14]]],
     spots: [[7, 42], [7, 52], [27, 47], [22, 10], [47, 12]], weak: [[34, 9], [60, 12], [38, 42]], rocks: [[20, 32], [36, 47], [56, 20]],
@@ -88,7 +89,7 @@ const PLANS: Record<string, Plan & { blurb: string }> = {
   caldera: {
     title: 'Caldeira', blurb: 'Un lac de lave et un anneau de points chauds très disputé.', size: 88, seed: 93, base: [15, 72], forest: 0.16,
     paint: (x, y, n) => {
-      const d = Math.hypot(x - 43.5, y - 43.5); if (d < 11 + n * 5) return 'w'
+      const d = hypot(x - 43.5, y - 43.5); if (d < 11 + n * 5) return 'w'
       const e = Math.min(x, y, 87 - x, 87 - y); if (e < 3 * n + 0.5) return 'x'
       if (Math.abs(d - 30) < 3.4 * n + 0.6) return 'x'
       return Math.abs(d - 41) < 2.4 && n > 0.52 ? 'w' : n > 0.76 ? 'x' : 'g'
@@ -100,7 +101,7 @@ const PLANS: Record<string, Plan & { blurb: string }> = {
     title: 'Front boréal', blurb: 'Grande plaine glacée, ouverte à tous les assauts.', size: 104, seed: 137, base: [18, 24], forest: 0.38,
     paint: (x, y, n) => {
       const e = Math.min(x, y, 103 - x, 103 - y); if (e < 3.6 * n + 0.6) return 'x'
-      if (Math.hypot(x - 72, y - 24) < 7 + n * 4 || Math.hypot(x - 31, y - 79) < 7 + n * 4) return 'w'
+      if (hypot(x - 72, y - 24) < 7 + n * 4 || hypot(x - 31, y - 79) < 7 + n * 4) return 'w'
       return n > 0.69 ? 'x' : n < 0.2 ? 'w' : 'g'
     },
     roads: [[5, [18, 24], [40, 42], [51.5, 51.5]], [3.4, [18, 24], [50, 12], [90, 14], [90, 50]], [3.4, [18, 24], [14, 56], [36, 62], [51, 51]]],

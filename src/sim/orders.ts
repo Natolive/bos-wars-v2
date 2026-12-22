@@ -3,6 +3,10 @@ import { canHit } from './combat.ts'
 import { clearPath } from './movement.ts'
 import { type Ent, isStatic, type Order } from './types.ts'
 import type { World } from './world.ts'
+import { cos, hypot, sin } from '../util/math.ts'
+
+/** Longueur maximale d'une file de production. */
+export const MAX_QUEUE = 8
 
 export function issueOrder(world: World, ids: Iterable<number>, o: Order, queued = false) {
   const es = [...ids].map(i => world.get(i)).filter((e): e is Ent => !!e && !isStatic(e.def))
@@ -24,7 +28,7 @@ function formation(world: World, x: number, y: number, es: Ent[]): [number, numb
   const out: [number, number][] = [], steps = ground ? walkFrom(world, x, y, Math.ceil(gap * Math.sqrt(es.length)) + 6) : null
   for (let k = 0; out.length < es.length && k < es.length * 8 + 40; k++) {
     const r = gap * Math.sqrt(k) * 0.9, a = k * 2.39996
-    const sx = x + Math.cos(a) * r, sy = y + Math.sin(a) * r
+    const sx = x + cos(a) * r, sy = y + sin(a) * r
     if (sx < 0 || sy < 0 || sx >= world.w || sy >= world.h) continue
     // Ni sur un obstacle, ni de l'autre côté d'une falaise.
     if (steps && k && !((steps.get(world.cell(sx, sy)) ?? Infinity) <= r * 1.6 + 2)) continue
@@ -56,7 +60,7 @@ function nearestFirst(es: Ent[], spots: [number, number][]) {
   const free = [...spots]
   return es.map(e => {
     let best = 0
-    free.forEach(([x, y], i) => { if (Math.hypot(x - e.x, y - e.y) < Math.hypot(free[best][0] - e.x, free[best][1] - e.y)) best = i })
+    free.forEach(([x, y], i) => { if (hypot(x - e.x, y - e.y) < hypot(free[best][0] - e.x, free[best][1] - e.y)) best = i })
     return free.splice(best, 1)[0]
   })
 }
@@ -67,7 +71,7 @@ export function stopUnits(world: World, ids: Iterable<number>) {
 
 export function queueTraining(world: World, id: number, type: string) {
   const e = world.get(id)
-  if (e && e.progress < 0 && e.def.trains.includes(type) && e.queue.length < 8) { e.queue.push(type); return true }
+  if (e && e.progress < 0 && e.def.trains.includes(type) && e.queue.length < MAX_QUEUE) { e.queue.push(type); return true }
   return false
 }
 
