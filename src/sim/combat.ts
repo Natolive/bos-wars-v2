@@ -1,0 +1,92 @@
+// Ciblage, tirs, projectiles et dégâts.
+import type { Def } from '../data/units.ts'
+import { clearPath, reach, turn } from './movement.ts'
+import { type Ent, TILE } from './types.ts'
+import type { World } from './world.ts'
+
+export function canHit(d: Def, g: Ent) { return !!d.range && (g.def.kind === 'air' ? d.hitsAir : d.hitsLand) }
+
+function acquire(world: World, e: Ent): Ent | undefined {
+  const reach = Math.max(e.def.range, e.def.kind === 'building' ? 0 : 6) // ReactionRange = 6
+  let best: Ent | undefined, bs = Infinity
+  const consider = (g: Ent, bonus: number) => {
+    if (g.owner < 0 || g.owner === e.owner || !canHit(e.def, g)) return
+    const d = world.dist(e.x, e.y, g)
+    if (d > reach || !world.isSeen(g, e.owner)) return
+    const s = d + bonus; if (s < bs) { bs = s; best = g }
+  }
+  for (const g of world.near(e.x, e.y, reach + 1)) consider(g, g.def.range ? 0 : 3)
+  if (!best) for (const g of world.ents.values()) if (g.def.kind === 'building') consider(g, g.def.range ? 0 : 8)
+  return best
+}
+
+/** Renvoie vrai si l'unité est occupée à combattre. */
+export function fight(world: World, e: Ent): boolean {
+  const d = e.def
+  let g = world.get(e.auto)
+  const forced = e.orders[0]?.t === 'attack'
+  if (g && !forced && (!world.isSeen(g, e.owner) || world.dist(e.x, e.y, g) > Math.max(d.range, 6) + 2)) g = undefined
+  if (!forced && (!g || !g.def.range) && (world.tick + e.id) % 8 === 0) g = acquire(world, e) ?? g
+  e.auto = g?.id ?? 0
+  if (g) turn(e, Math.atan2(g.y - e.y, g.x - e.x))
+  if (e.phase < 0) {
+    if (!g) return false
+    if (world.dist(e.x, e.y, g) > d.range) {
+      if (d.kind === 'building') { e.auto = 0; return false }
+      reach(world, e, g, d.range - 0.3)
+      return true
+    }
+    clearPath(e); e.phase = 0
+  }
+  if (d.kind === 'infantry' || d.kind === 'air') e.dir = e.aim
+  if (d.shots.includes(e.phase) && g && world.dist(e.x, e.y, g) <= d.range + 1) shoot(world, e, g)
+  if (++e.phase >= d.period) e.phase = -1
+  return true
+}
+
+function shoot(world: World, e: Ent, g: Ent) {
+  // On vise le point le plus proche de l'emprise, comme NearestOfUnit.
+  let tx = g.x, ty = g.y
+  if (g.def.kind === 'building') {
+    tx = Math.min(g.tx + g.def.size[0] - 0.4, Math.max(g.tx + 0.4, e.x)); ty = Math.min(g.ty + g.def.size[1] - 0.4, Math.max(g.ty + 0.4, e.y))
+  }
+  world.events.push({ t: 'fire', e, x: tx, y: ty, missile: e.def.missile })
+  if (e.def.missile === 'bullet') { hit(world, e, g); return }
+  const dur = Math.max(1, Math.hypot(tx - e.x, ty - e.y) / (e.type === 'cannon' ? 20 / TILE : 16 / TILE))
+  world.shots.push({ x: e.x, y: e.y, sx: e.x, sy: e.y, ex: tx, ey: ty, px: e.x, py: e.y, t: 0, dur, src: e, target: g.id, missile: e.def.missile })
+}
+
+export function updateShots(world: World) {
+  world.shots = world.shots.filter(s => {
+    s.px = s.x; s.py = s.y
+    const k = Math.min(1, ++s.t / s.dur)
+    s.x = s.sx + (s.ex - s.sx) * k; s.y = s.sy + (s.ey - s.sy) * k
+    if (k < 1) return true
+    world.events.push({ t: 'impact', x: s.x, y: s.y, missile: s.missile })
+    const hits = new Set<Ent>()
+    for (const g of world.near(s.x, s.y, 1.5)) if (Math.hypot(g.x - s.x, g.y - s.y) < 0.8) hits.add(g)
+    const b = world.get(world.occ[world.cell(s.x, s.y)]); if (b) hits.add(b)
+    // Contrairement à l'original, pas de tir ami.
+    for (const g of hits) if (g.owner >= 0 && g.owner !== s.src.owner && canHit(s.src.def, g)) hit(world, s.src, g)
+    return false
+  })
+}
+
+/** CalculateDamage (missile.cpp) */
+export function damage(world: World, a: Def, b: Def) {
+  const n = Math.max(a.dmg - b.armor, 1) + a.pierce
+  return n - Math.floor(world.rand() * Math.floor((n + 2) / 2))
+}
+
+function hit(world: World, src: Ent, g: Ent) {
+  if (g.dead) return
+  g.hp -= damage(world, src.def, g.def); g.lastHit = world.tick
+  world.events.push({ t: 'hurt', e: g })
+  if (g.hp <= 0) return world.kill(g, src)
+  if (src.dead || g.def.kind === 'building' || g.orders.length) return
+  if (!g.auto && canHit(g.def, src)) { if (world.isSeen(src, g.owner)) g.auto = src.id }
+  else if (!g.def.range) { // les unités non armées s'éloignent
+    const a = Math.atan2(g.y - src.y, g.x - src.x)
+    g.orders.push({ t: 'move', x: Math.min(world.w - 1, Math.max(1, g.x + Math.cos(a) * 5)), y: Math.min(world.h - 1, Math.max(1, g.y + Math.sin(a) * 5)) })
+  }
+}

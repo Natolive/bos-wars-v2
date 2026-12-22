@@ -1,0 +1,122 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { AI } from '../src/ai/ai.ts'
+import type { Strategy } from '../src/ai/scripts.ts'
+import { MAPS } from '../src/data/maps.ts'
+import { DEFS } from '../src/data/units.ts'
+import { canHit, damage } from '../src/sim/combat.ts'
+import { requested } from '../src/sim/economy.ts'
+import { Sim } from '../src/sim/sim.ts'
+import { HZ, type MapData } from '../src/sim/types.ts'
+
+const maps: Record<string, MapData> = JSON.parse(readFileSync(new URL('../src/data/classic-maps.json', import.meta.url), 'utf8'))
+for (const [k, m] of Object.entries(MAPS)) maps[k] = m.data
+const flat = (units: MapData['units'], w = 30, h = 30): MapData => ({ title: '', w, h, tiles: 'g'.repeat(w * h), units, stored: [[5000, 5000], [5000, 5000]] })
+const V: MapData['units'] = [['vault', 0, 0, 0], ['vault', 1, 24, 24]]
+const run = (s: Sim, sec: number) => { for (let i = 0; i < sec * HZ; i++) s.step() }
+
+test('débit demandé : proportions du coût respectées', () => {
+  assert.deepEqual(requested([40, 20], [1000, 250]), [40, 10])
+  assert.deepEqual(requested([40, 20], [1600, 1350]), [24, 20])
+  assert.deepEqual(requested([40, 20], [5000, 0]), [40, 0])
+})
+
+test('un soldat coûte 1000/250 et prend 25 s', () => {
+  const s = new Sim(flat([...V, ['camp', 0, 10, 10]]))
+  s.train(s.owned(0).find(e => e.type === 'camp')!.id, 'assault')
+  run(s, 24); assert.equal(s.owned(0).filter(e => e.type === 'assault').length, 0)
+  run(s, 2); assert.equal(s.owned(0).filter(e => e.type === 'assault').length, 1)
+  assert.ok(Math.abs(s.players[0].stored[0] / HZ - 4000) < 5)
+  assert.ok(Math.abs(s.players[0].stored[1] / HZ - 4750) < 5)
+})
+
+test('sans énergie, la production ralentit au rythme de la centrale', () => {
+  const s = new Sim(flat([...V, ['camp', 0, 10, 10], ['powerplant', 0, 20, 5]]))
+  s.players[0].stored = [0, 5000 * HZ]
+  s.train(s.owned(0).find(e => e.type === 'camp')!.id, 'assault')
+  run(s, 45); assert.equal(s.owned(0).filter(e => e.type === 'assault').length, 0)
+  run(s, 8); assert.equal(s.owned(0).filter(e => e.type === 'assault').length, 1)
+})
+
+test('construction : pompe sur point chaud, puis production, puis point chaud rendu', () => {
+  const s = new Sim(flat([...V, ['engineer', 0, 8, 8], ['weakhotspot', -1, 12, 8]]))
+  const e = s.owned(0).find(e => e.type === 'engineer')!
+  assert.equal(s.canPlace('magmapump', 12, 8, 0), true)
+  assert.equal(s.canPlace('powerplant', 11, 7, 0), false)
+  s.order([e.id], { t: 'build', type: 'magmapump', tx: 12, ty: 8 })
+  run(s, 30)
+  const pump = s.owned(0).find(e => e.type === 'magmapump')!
+  assert.equal(pump.progress, -1); assert.equal(pump.hp, 250); assert.equal(s.players[0].prod[1], 6)
+  s.destroy(pump.id)
+  assert.ok([...s.ents.values()].some(e => e.type === 'weakhotspot'))
+})
+
+test('récolte : un arbre donne 5000 énergie puis disparaît', () => {
+  const s = new Sim(flat([...V, ['engineer', 0, 8, 8], ['tree', -1, 10, 8]]))
+  s.players[0].stored = [0, 0]
+  const tree = [...s.ents.values()].find(e => e.type === 'tree')!
+  s.order([s.owned(0).find(e => e.type === 'engineer')!.id], { t: 'harvest', id: tree.id })
+  run(s, 130)
+  assert.equal(s.get(tree.id), undefined)
+  assert.ok(Math.abs(s.players[0].stored[0] / HZ - 5000) < 5)
+})
+
+test('dégâts : blindage, perforation et part aléatoire', () => {
+  const s = new Sim(flat(V))
+  for (let i = 0; i < 200; i++) {
+    assert.equal(damage(s, DEFS.assault, DEFS.tank), 1)
+    const d = damage(s, DEFS.tank, DEFS.tank); assert.ok(d >= 21 && d <= 41, String(d))
+  }
+})
+
+test('combat : un tank bat trois soldats ; un grenadier ignore les avions', () => {
+  const s = new Sim(flat([...V, ['tank', 0, 12, 12], ['assault', 1, 16, 12], ['assault', 1, 16, 13], ['assault', 1, 16, 14]]))
+  run(s, 40)
+  assert.equal(s.owned(1).filter(e => e.type === 'assault').length, 0)
+  assert.ok(s.owned(0).some(e => e.type === 'tank'))
+  const a = new Sim(flat([...V, ['grenadier', 0, 12, 12], ['heli', 1, 14, 12]]))
+  assert.equal(canHit(DEFS.grenadier, a.owned(1).find(e => e.type === 'heli')!), false)
+})
+
+test('déplacement : contourne un mur, un groupe arrive entier', () => {
+  const m = flat([...V, ...Array.from({ length: 12 }, (_, i) => ['assault', 0, 8 + (i % 4), 8 + (i >> 2)] as MapData['units'][0])])
+  const t = [...m.tiles]; for (let y = 4; y < 30; y++) t[y * 30 + 16] = 'x'
+  m.tiles = t.join('')
+  const s = new Sim(m), ids = s.owned(0).filter(e => e.type === 'assault').map(e => e.id)
+  s.order(ids, { t: 'move', x: 21, y: 12 })
+  run(s, 40)
+  for (const id of ids) { const e = s.get(id)!; assert.ok(Math.hypot(e.x - 21, e.y - 12) < 4, `${e.x},${e.y}`); assert.equal(e.orders.length, 0) }
+})
+
+test('victoire quand l’adversaire n’a plus ni bâtiment ni ingénieur', () => {
+  const s = new Sim(flat([...V, ['assault', 1, 15, 15]]))
+  s.destroy(s.owned(1).find(e => e.type === 'vault')!.id); run(s, 2)
+  assert.equal(s.winner, 0)
+})
+
+for (const [id, { data }] of Object.entries(MAPS)) test(`carte ${id} : équitable, bases et points chauds accessibles à pied`, () => {
+  const s = new Sim(data), all = [...s.ents.values()], e = s.owned(0).find(e => e.type === 'engineer')!
+  const reach = (g: { tx: number; ty: number; def: { size: [number, number] } }) => { const p = s.paths.find(e, g.tx, g.ty, 0.9, ...g.def.size); return p.length > 0 && s.dist(p.at(-2)!, p.at(-1)!, g as never) < 1.5 }
+  assert.ok(reach(s.owned(1).find(e => e.type === 'vault')!), 'base adverse')
+  const spots = all.filter(e => e.type.endsWith('hotspot'))
+  assert.ok(spots.length >= 14, `${spots.length} points chauds`)
+  for (const g of spots) assert.ok(reach(g), `point chaud ${g.tx},${g.ty}`)
+  for (let i = 0; i < data.tiles.length; i++) assert.equal(data.tiles[i], data.tiles[data.tiles.length - 1 - i])
+})
+
+for (const [id, a, b] of [['battlefield', 'default', 'rush'], ['river', 'rush', 'tankrush'], ['delta', 'default', 'rush'], ['mesa', 'default', 'default'], ['caldera', 'tankrush', 'default'], ['boreal', 'rush', 'default']] as [string, Strategy, Strategy][])
+  test(`partie IA ${a} contre ${b} sur ${id}`, () => {
+    const s = new Sim(maps[id], 7), ais = [new AI(s, 0, a, 1), new AI(s, 1, b, 1)]
+    const t0 = performance.now(); let worst = 0, made = ''
+    while (s.winner < 0 && s.tick < 40 * 60 * HZ) {
+      const t = performance.now(); s.step(); ais.forEach(x => x.update()); worst = Math.max(worst, performance.now() - t); s.events.length = 0
+      if (s.tick % (300 * HZ) === 0) made += `\n  ${s.tick / HZ / 60} min ` + [0, 1].map(p => {
+        const c: Record<string, number> = {}; for (const e of s.owned(p)) c[e.type] = (c[e.type] ?? 0) + 1
+        return `J${p}[${ais[p].pos}] ${JSON.stringify(c)} k${s.players[p].kills} +${s.players[p].prod.map(Math.round)}`
+      }).join(' | ')
+    }
+    console.log(`${id}: gagnant ${s.winner} à ${(s.tick / HZ / 60).toFixed(1)} min, ${((performance.now() - t0) / s.tick).toFixed(3)} ms/cycle, pire ${worst.toFixed(1)} ms${made}`)
+    for (const e of s.ents.values()) assert.ok(Number.isFinite(e.x + e.y + e.hp), e.type)
+    assert.ok(s.players[0].kills + s.players[1].kills > 5, 'les IA doivent se battre')
+  })

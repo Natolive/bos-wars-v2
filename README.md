@@ -1,0 +1,42 @@
+# Bos Wars, version web
+
+Remake de [Bos Wars](https://www.boswars.org/) jouable dans le navigateur, en solo contre l'IA.
+PixiJS (WebGL), TypeScript, Vite.
+
+```sh
+nvm use          # Node 22
+npm install
+npm run dev      # jouer en local
+npm test         # règles, cartes, et parties complètes IA contre IA
+npm run build    # version statique dans dist/
+```
+
+## Organisation
+
+| Dossier | Rôle | Dépend de |
+|---|---|---|
+| `src/data/` | Unités, bâtiments et cartes ; `classic-maps.json` est produit par `npm run maps -- <sources 2.8>` | rien |
+| `src/sim/` | Règles du jeu à 30 cycles/s, sans DOM. `world.ts` porte l'état, `sim.ts` enchaîne les systèmes (économie, comportement, combat, déplacement, vision) | `data` |
+| `src/ai/` | Adversaire : plans `default`, `rush`, `tankrush`, production, placement | `sim`, `data` |
+| `src/art/` | Tous les graphismes, dessinés en code | `data` |
+| `src/render/` | Affichage PixiJS : caméra, entités, particules, brouillard, itinéraires | `art`, `sim` |
+| `src/audio/` | Sons | rien |
+| `src/game/` | Partie en cours : état du joueur, sélection, ordres, boucle | tout ce qui précède, messages de `ui` |
+| `src/input/` | Souris, clavier, défilement | `game`, `ui` |
+| `src/ui/` | HUD, commandes, mini-carte, menu, dialogues | `game` |
+
+Pour ajouter une unité : ses valeurs dans `data/units.ts`, son dessin dans `art/units.ts`, et son nom dans `trains` du bâtiment qui la produit.
+
+## Écarts avec l'original
+
+- Vitesse réglable de ×1 (cadence d’origine) à ×3, ×2 par défaut.
+- Déplacement fluide au lieu de case par case, et pas de tir ami.
+- On perd quand il ne reste ni bâtiment ni ingénieur (et non la dernière unité).
+- Minimum de 2000 énergie et 1000 magma au départ, car certaines cartes commencent à zéro.
+- L'IA construit des centrales et des pompes en plus de son script quand elle manque de ressources.
+- Absents pour l'instant : marine, silo nucléaire, transport de troupes, campagnes, multijoueur, sauvegarde.
+
+## Licence
+
+GPL v2 ou ultérieure, comme Bos Wars, © 2004-2023 Tina Petersen Jensen, François Beerten et al.
+Règles, IA, cartes classiques et bruitages en sont dérivés.
