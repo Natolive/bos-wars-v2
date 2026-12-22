@@ -27,6 +27,12 @@ npm run build    # version statique dans dist/
 
 Pour ajouter une unité : ses valeurs dans `data/units.ts`, son dessin dans `art/units.ts`, et son nom dans `trains` du bâtiment qui la produit.
 
+## Mise en ligne
+
+Chaque push sur `main` compile, teste, puis déploie sur https://boswars.natolive.fr (`.github/workflows/ci.yml`).
+La CI envoie l'image par SSH à `/srv/boswars/deploy.sh` (copie dans `deploy/`) ; le Caddy du serveur ajoute le HTTPS.
+Revenir à l'une des trois dernières versions, sur le serveur : `/srv/boswars/deploy.sh <sha>`.
+
 ## Écarts avec l'original
 
 - Vitesse réglable de ×1 (cadence d’origine) à ×3, ×2 par défaut.

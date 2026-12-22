@@ -1,0 +1,44 @@
+# Chaque push et PR : types, compilation, tests. Push sur main : mise en ligne si tout est vert.
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.23.2
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - name: Déployer sur le serveur
+        if: github.event_name == 'push'
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          docker build -t boswars:${{ github.sha }} .
+          docker save -o image.tar boswars:${{ github.sha }}
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy)
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          tar -czf - image.tar compose.prod.yml | ssh -i ~/.ssh/deploy nathan@57.129.174.3 ${{ github.sha }}
+      # De l'extérieur : DNS, certificat, Caddy, puis le jeu.
+      - name: Vérifier le site
+        if: github.event_name == 'push'
+        run: curl -fsS --retry 5 --retry-delay 3 --retry-all-errors https://boswars.natolive.fr/ | grep -q '<title>Bos Wars</title>'

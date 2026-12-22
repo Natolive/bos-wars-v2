@@ -1,0 +1,21 @@
+# Production : lancé par /srv/boswars/deploy.sh à chaque push sur main.
+# Le Caddy du serveur (/srv/caddy) joint ce conteneur par le réseau `proxy`, sous le nom `boswars`.
+name: boswars
+
+services:
+  game:
+    image: boswars:${IMAGE_TAG:?}
+    pull_policy: never # l'image est envoyée par la CI, elle n'est sur aucun registre
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO/dev/null", "http://127.0.0.1:3000/"]
+      interval: 5s
+      timeout: 5s
+      retries: 6
+    networks:
+      proxy:
+        aliases: [boswars]
+
+networks:
+  proxy:
+    external: true
