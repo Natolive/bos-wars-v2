@@ -1,6 +1,9 @@
 // Recherche de chemin A* sur la grille, avec lissage du trajet.
 import type { World } from './world.ts'
 
+/** Détour accepté, en cases, pour éviter une case occupée par une unité à l'arrêt. */
+const CROWD_COST = 3
+
 export class Pathfinder {
   private world: World
   // Tampons réutilisés d'une recherche à l'autre ; `run` évite de devoir les vider.
@@ -61,7 +64,10 @@ export class Pathfinder {
         if (!dx && !dy) continue
         const mx = nx + dx, my = ny + dy
         if (this.world.blocked(mx, my) || (dx && dy && (this.world.blocked(mx, ny) || this.world.blocked(nx, my)))) continue
-        const m = my * W + mx, g = this.g[n] + (dx && dy ? 1.4142 : 1)
+        const m = my * W + mx
+        if (this.shut[m] === run) continue
+        // Contourner une unité à l'arrêt vaut un détour de quelques cases, pas plus.
+        const g = this.g[n] + (dx && dy ? 1.4142 : 1) + (this.world.crowded(mx, my) ? CROWD_COST : 0)
         if (this.mark[m] === run && this.g[m] <= g) continue
         this.mark[m] = run; this.g[m] = g; this.from[m] = n
         push(m, g + dist(mx, my))
@@ -78,6 +84,8 @@ export class Pathfinder {
       while (j > i + 1 && !this.clear(cx, cy, (cells[j] % W) + 0.5, ((cells[j] / W) | 0) + 0.5)) j--
       cx = (cells[j] % W) + 0.5; cy = ((cells[j] / W) | 0) + 0.5; out.push(cx, cy); i = j
     }
+    // Déjà dans la bonne case, mais pas encore à portée : on rejoint son centre au lieu de rester figé.
+    if (!out.length && range >= 0.5) out.push((cells[0] % W) + 0.5, ((cells[0] / W) | 0) + 0.5)
     // Dernier pas : le point exact plutôt que le centre de la case.
     if (!w && range < 0.5 && !this.world.blocked(x | 0, y | 0) && (cells.at(-1)! === (y | 0) * W + (x | 0) || this.clear(cx, cy, x, y))) {
       if (bd < 1.5) out.push(x, y)
@@ -85,12 +93,13 @@ export class Pathfinder {
     return out
   }
 
-  /** Vrai si une unité peut aller en ligne droite d'un point à l'autre. */
+  /** Vrai si rien ne gêne une unité allant en ligne droite d'un point à l'autre. */
   private clear(x0: number, y0: number, x1: number, y1: number) {
     const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d * 4), nx = (-(y1 - y0) / (d || 1)) * 0.3, ny = ((x1 - x0) / (d || 1)) * 0.3
     for (let i = 1; i <= n; i++) {
       const x = x0 + ((x1 - x0) * i) / n, y = y0 + ((y1 - y0) * i) / n
       if (this.world.blocked((x + nx) | 0, (y + ny) | 0) || this.world.blocked((x - nx) | 0, (y - ny) | 0)) return false
+      if (i < n && Math.hypot(x - x0, y - y0) > 1 && this.world.crowded(x | 0, y | 0)) return false
     }
     return true
   }

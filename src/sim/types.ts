@@ -33,7 +33,11 @@ export interface Ent {
   orders: Order[]
   /** cible choisie automatiquement */
   auto: number
-  path: number[]; pathKey: string; repath: number; stuck: number; moving: boolean
+  path: number[]; pathKey: string; repath: number; moving: boolean
+  /** secondes passées à vouloir avancer sans y parvenir, mesurées depuis `probe` */
+  stuck: number; probe: { x: number; y: number; tick: number }
+  /** poste quitté pour combattre sans en avoir reçu l'ordre ; l'unité y revient */
+  post: { x: number; y: number } | null
   /** phase du cycle d'attaque, -1 = prêt */
   phase: number
   /** chantier : coût déjà payé ; -1 = terminé */

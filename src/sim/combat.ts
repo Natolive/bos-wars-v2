@@ -4,6 +4,9 @@ import { clearPath, reach, turn } from './movement.ts'
 import { type Ent, TILE } from './types.ts'
 import type { World } from './world.ts'
 
+/** Rayon dans lequel une unité inactive vient en aide à une alliée. */
+const HELP_RANGE = 7
+
 export function canHit(d: Def, g: Ent) { return !!d.range && (g.def.kind === 'air' ? d.hitsAir : d.hitsLand) }
 
 function acquire(world: World, e: Ent): Ent | undefined {
@@ -13,7 +16,10 @@ function acquire(world: World, e: Ent): Ent | undefined {
     if (g.owner < 0 || g.owner === e.owner || !canHit(e.def, g)) return
     const d = world.dist(e.x, e.y, g)
     if (d > reach || !world.isSeen(g, e.owner)) return
-    const s = d + bonus; if (s < bs) { bs = s; best = g }
+    // À distance égale : ce que l'arme entame vraiment, ce qui est déjà à portée, ce qui est presque mort.
+    const { dmg, pierce, range } = e.def, useful = (Math.max(dmg - g.def.armor, 1) + pierce) / (dmg + pierce)
+    const s = d + bonus + (1 - useful) * 3 + (d > range ? 2 : 0) + g.hp / g.def.hp
+    if (s < bs) { bs = s; best = g }
   }
   for (const g of world.near(e.x, e.y, reach + 1)) consider(g, g.def.range ? 0 : 3)
   if (!best) for (const g of world.ents.values()) if (g.def.kind === 'building') consider(g, g.def.range ? 0 : 8)
@@ -26,7 +32,7 @@ export function fight(world: World, e: Ent): boolean {
   let g = world.get(e.auto)
   const forced = e.orders[0]?.t === 'attack'
   if (g && !forced && (!world.isSeen(g, e.owner) || world.dist(e.x, e.y, g) > Math.max(d.range, 6) + 2)) g = undefined
-  if (!forced && (!g || !g.def.range) && (world.tick + e.id) % 8 === 0) g = acquire(world, e) ?? g
+  if (!forced && (!g || !g.def.range || e.stuck > 1) && (world.tick + e.id) % 8 === 0) g = acquire(world, e) ?? g
   e.auto = g?.id ?? 0
   if (g) turn(e, Math.atan2(g.y - e.y, g.x - e.x))
   if (e.phase < 0) {
@@ -78,13 +84,23 @@ export function damage(world: World, a: Def, b: Def) {
   return n - Math.floor(world.rand() * Math.floor((n + 2) / 2))
 }
 
+/** Une unité inactive riposte ; si le tireur est hors de vue, elle va le chercher. */
+function respond(world: World, e: Ent, src: Ent) {
+  if (e.orders.length || e.auto || !canHit(e.def, src)) return
+  if (world.isSeen(src, e.owner) && world.dist(e.x, e.y, src) <= Math.max(e.def.range, 6) + 2) { e.auto = src.id; return }
+  if (src.def.kind === 'building') return // un canon tire de trop loin pour charger seul
+  e.post ??= { x: e.x, y: e.y }
+  e.orders.push({ t: 'amove', x: src.x, y: src.y })
+}
+
 function hit(world: World, src: Ent, g: Ent) {
   if (g.dead) return
   g.hp -= damage(world, src.def, g.def); g.lastHit = world.tick
   world.events.push({ t: 'hurt', e: g })
+  if (!src.dead) for (const ally of world.near(g.x, g.y, HELP_RANGE)) if (ally !== g && ally.owner === g.owner) respond(world, ally, src)
   if (g.hp <= 0) return world.kill(g, src)
   if (src.dead || g.def.kind === 'building' || g.orders.length) return
-  if (!g.auto && canHit(g.def, src)) { if (world.isSeen(src, g.owner)) g.auto = src.id }
+  if (canHit(g.def, src)) respond(world, g, src)
   else if (!g.def.range) { // les unités non armées s'éloignent
     const a = Math.atan2(g.y - src.y, g.x - src.x)
     g.orders.push({ t: 'move', x: Math.min(world.w - 1, Math.max(1, g.x + Math.cos(a) * 5)), y: Math.min(world.h - 1, Math.max(1, g.y + Math.sin(a) * 5)) })

@@ -17,7 +17,7 @@ npm run build    # version statique dans dist/
 |---|---|---|
 | `src/data/` | Unités, bâtiments et cartes ; `classic-maps.json` est produit par `npm run maps -- <sources 2.8>` | rien |
 | `src/sim/` | Règles du jeu à 30 cycles/s, sans DOM. `world.ts` porte l'état, `sim.ts` enchaîne les systèmes (économie, comportement, combat, déplacement, vision) | `data` |
-| `src/ai/` | Adversaire : plans `default`, `rush`, `tankrush`, production, placement | `sim`, `data` |
+| `src/ai/` | Adversaire : plans `default`, `rush`, `tankrush`, production, placement, repérage de l'ennemi (`scout.ts`), conduite des assauts (`assault.ts`) | `sim`, `data` |
 | `src/art/` | Tous les graphismes, dessinés en code | `data` |
 | `src/render/` | Affichage PixiJS : caméra, entités, particules, brouillard, itinéraires | `art`, `sim` |
 | `src/audio/` | Sons | rien |

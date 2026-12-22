@@ -5,7 +5,8 @@ export type Step =
   | ['need', string] | ['set', string, number] | ['wait', string]
   | ['guard', Army] | ['force', Army] | ['waitforce'] | ['sleep', number] | ['attack'] | ['loop']
 
-const OPENING: Step[] = [
+/** Début commun à tous les plans. */
+export const OPENING: Step[] = [
   ['need', 'powerplant'], ['need', 'magmapump'], ['wait', 'powerplant'], ['wait', 'magmapump'],
   ['set', 'engineer', 2], ['need', 'vault'], ['need', 'magmapump'], ['wait', 'vault'],
 ]

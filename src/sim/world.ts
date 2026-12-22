@@ -24,6 +24,8 @@ export class World {
   paths: Pathfinder
   /** calculs de chemin encore permis pendant ce cycle */
   pathBudget = 0
+  private regions: Int32Array | null = null
+  private regionSizes: number[] = [0]
   private nextId = 1
   private seed: number
 
@@ -65,7 +67,8 @@ export class World {
     const e: Ent = {
       id: this.nextId++, type, def, owner, x: tx + w / 2, y: ty + h / 2, px: 0, py: 0, tx, ty,
       hp: building ? 1 : def.hp, held: [def.cost[0] * HZ, def.cost[1] * HZ],
-      dir: Math.PI / 2, aim: Math.PI / 2, orders: [], auto: 0, path: [], pathKey: '', repath: 0, stuck: 0, moving: false,
+      dir: Math.PI / 2, aim: Math.PI / 2, orders: [], auto: 0, path: [], pathKey: '', repath: 0, moving: false,
+      stuck: 0, probe: { x: 0, y: 0, tick: -99 }, post: null,
       phase: -1, progress: building ? 0 : -1, efficiency: 1, under: '', queue: [], trained: 0, rally: null,
       want: null, got: [0, 0], work: 0, fix: 0, seenBy: 0, lastHit: -9999, dead: false,
     }
@@ -96,6 +99,7 @@ export class World {
   }
 
   private stamp(e: Ent, v: number) {
+    this.regions = null
     const grid = isHotspot(e.type) ? this.hot : this.occ
     for (let j = 0; j < e.def.size[1]; j++) for (let i = 0; i < e.def.size[0]; i++) {
       const x = e.tx + i, y = e.ty + j
@@ -124,6 +128,48 @@ export class World {
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return true
     const i = y * this.w + x, t = this.tiles[i]
     return t === 'x' || t === 'w' || this.occ[i] !== 0
+  }
+
+  /** Zone praticable à pied contenant la case, 0 si elle est bloquée. Deux cases de même zone se rejoignent. */
+  region(x: number, y: number) {
+    if (this.blocked(x, y)) return 0
+    this.regions ??= this.findRegions()
+    return this.regions[y * this.w + x]
+  }
+
+  /** Nombre de cases de la zone. */
+  regionSize(zone: number) { return this.regionSizes[zone] }
+
+  private findRegions() {
+    const { w } = this, zone = new Int32Array(w * this.h)
+    let count = 0
+    this.regionSizes = [0]
+    for (let start = 0; start < zone.length; start++) {
+      if (zone[start] || this.blocked(start % w, (start / w) | 0)) continue
+      zone[start] = ++count
+      this.regionSizes[count] = 1
+      // Quatre voisins suffisent : les unités ne coupent pas les angles.
+      for (const queue = [start]; queue.length;) {
+        const n = queue.pop()!, x = n % w, y = (n / w) | 0
+        for (const [i, j] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+          const m = j * w + i
+          if (!this.blocked(i, j) && !zone[m]) { zone[m] = count; this.regionSizes[count]++; queue.push(m) }
+        }
+      }
+    }
+    return zone
+  }
+
+  /** L'emprise borde-t-elle cette zone ? */
+  touches(tx: number, ty: number, [w, h]: readonly number[], zone: number) {
+    for (let i = 0; i < w; i++) if (this.region(tx + i, ty - 1) === zone || this.region(tx + i, ty + h) === zone) return true
+    for (let j = 0; j < h; j++) if (this.region(tx - 1, ty + j) === zone || this.region(tx + w, ty + j) === zone) return true
+    return false
+  }
+
+  /** Une unité à l'arrêt encombre-t-elle la case ? */
+  crowded(x: number, y: number) {
+    return this.buckets[y * this.w + x].some(e => e.def.kind !== 'air' && !e.path.length && (!e.orders.length || e.phase >= 0 || e.orders[0].t === 'repair' || e.orders[0].t === 'harvest'))
   }
 
   hotAt(tx: number, ty: number) { return this.hot[ty * this.w + tx] ?? 0 }

@@ -15,22 +15,34 @@ export function findSite(s: World, me: number, type: string, e: Ent, mine: Ent[]
     })
     return spot ? [spot.tx, spot.ty] : null
   }
-  const [w, h] = DEFS[type].size
+  // Près du coffre d'abord ; faute de place, plus loin, puis en serrant les bâtiments.
+  for (const [radius, margin] of [[18, 1], [40, 1], [40, 0]]) {
+    const at = searchAround(s, me, type, e, home, radius, margin)
+    if (at) return at
+  }
+  return null
+}
+
+/** Meilleure place dans un carré autour de `home`, avec `margin` cases libres autour des bâtiments voisins. */
+function searchAround(s: World, me: number, type: string, e: Ent, home: Ent, radius: number, margin: number): [number, number] | null {
+  const { size, range } = DEFS[type], [w, h] = size
   const cx = Math.round(home.x - w / 2), cy = Math.round(home.y - h / 2)
+  const zone = s.region(...(s.freeNear(e.x | 0, e.y | 0) ?? [0, 0]))
   // Les tourelles se placent côté ennemi.
-  const foe = [...s.ents.values()].find(o => o.owner === 1 - me && o.type === 'vault')
-  let best: [number, number] | null = null, bs = Infinity
-  for (let y = cy - 18; y <= cy + 18; y++) for (let x = cx - 18; x <= cx + 18; x++) {
-    let d = Math.hypot(x - cx, y - cy)
-    if (foe && DEFS[type].range) d = Math.abs(d - 7) * 3 + Math.hypot(x - foe.x, y - foe.y)
-    if (d >= bs || !s.canPlace(type, x, y, me)) continue
-    // Une case libre tout autour pour laisser circuler les unités.
-    let ok = true
-    for (let j = y - 1; j <= y + h && ok; j++) for (let i = x - 1; i <= x + w; i++) {
+  const foe = range ? [...s.ents.values()].find(o => o.owner === 1 - me && o.type === 'vault') : undefined
+  const crowdedBy = (x: number, y: number) => {
+    for (let j = Math.max(0, y - margin); j < Math.min(s.h, y + h + margin); j++) for (let i = Math.max(0, x - margin); i < Math.min(s.w, x + w + margin); i++) {
       const o = s.occ[j * s.w + i]
-      if (i >= 0 && j >= 0 && i < s.w && j < s.h && o && s.ents.get(o)!.owner >= 0) { ok = false; break }
+      if (o && s.ents.get(o)!.owner >= 0) return true
     }
-    if (ok) { bs = d; best = [x, y] }
+    return false
+  }
+  let best: [number, number] | null = null, bs = Infinity
+  for (let y = Math.max(0, cy - radius); y <= Math.min(s.h - h, cy + radius); y++) for (let x = Math.max(0, cx - radius); x <= Math.min(s.w - w, cx + radius); x++) {
+    let d = Math.hypot(x - cx, y - cy)
+    if (foe) d = Math.abs(d - 7) * 3 + Math.hypot(x - foe.x, y - foe.y)
+    if (d >= bs || !s.canPlace(type, x, y, radius > 18 ? -1 : me) || crowdedBy(x, y) || !s.touches(x, y, size, zone)) continue
+    bs = d; best = [x, y]
   }
   return best
 }

@@ -80,11 +80,23 @@ function findExit(world: World, e: Ent, d: Def): [number, number] {
   if (d.kind === 'air') return [e.x, e.y]
   const to = e.rally ?? { x: e.x, y: e.ty + h + 1 }
   let best: [number, number] = [e.x, e.ty + h + 0.5], bd = Infinity
+  const outside = largestRegionAround(world, e)
   for (let r = 1; r < 8 && bd === Infinity; r++)
     for (let y = e.ty - r; y < e.ty + h + r; y++) for (let x = e.tx - r; x < e.tx + w + r; x++) {
       if (world.blocked(x, y)) continue
+      if (world.region(x, y) !== outside) continue
       const dd = Math.hypot(x + 0.5 - to.x, y + 0.5 - to.y) + world.buckets[y * world.w + x].length * 2
       if (dd < bd) { bd = dd; best = [x + 0.5, y + 0.5] }
     }
   return best
+}
+
+/** Parmi les zones qui bordent le bâtiment, la plus vaste : on n'enferme personne dans une niche. */
+function largestRegionAround(world: World, e: Ent) {
+  const [w, h] = e.def.size, near = new Set<number>()
+  for (let r = 1; r < 8 && !near.size; r++)
+    for (let y = e.ty - r; y < e.ty + h + r; y++) for (let x = e.tx - r; x < e.tx + w + r; x++) {
+      const zone = world.region(x, y); if (zone) near.add(zone)
+    }
+  return [...near].sort((a, b) => world.regionSize(b) - world.regionSize(a))[0]
 }

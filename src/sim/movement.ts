@@ -1,5 +1,5 @@
 // Déplacement, orientation et espacement des unités.
-import { type Ent, isStatic, TILE } from './types.ts'
+import { type Ent, HZ, isStatic, TILE } from './types.ts'
 import type { World } from './world.ts'
 
 export function turn(e: Ent, a: number) {
@@ -39,12 +39,21 @@ export function go(world: World, e: Ent, x: number, y: number, range = 0.12, w =
   const wx = e.path[0], wy = e.path[1]
   if (wx === undefined) return true
   if (world.blocked(wx | 0, wy | 0)) { e.repath = 0; e.path = []; e.pathKey = ''; return false }
-  const bx = e.x, by = e.y
+  probe(world, e)
   if (advance(e, wx, wy)) { e.path.splice(0, 2); if (!e.path.length) return true }
-  // Bloqué par d'autres unités : près du but on s'arrête, sinon on recalcule.
-  if (Math.hypot(e.x - bx, e.y - by) < 0.005 || Math.hypot(bx - e.px, by - e.py) > 0.2) e.stuck++
+  // Place déjà prise : près du but on s'arrête là.
   if (world.buckets[world.cell(wx, wy)].some(o => o !== e && !o.moving && !o.orders.length) && left() < 1.2 && !w) return true
-  return e.stuck > 90 && left() < 3 && !w
+  return e.stuck >= 3 && left() < 3 && !w
+}
+
+/** Mesure chaque seconde l'avancée réelle, une fois les bousculades comptées ; bloquée, l'unité cherche un autre chemin. */
+function probe(world: World, e: Ent) {
+  const since = world.tick - e.probe.tick
+  if (since < HZ) return
+  const expected = (e.def.speed / TILE) * HZ, moved = Math.hypot(e.x - e.probe.x, e.y - e.probe.y)
+  e.stuck = since === HZ && moved < expected * 0.25 ? e.stuck + 1 : 0
+  if (e.stuck) e.repath = 0
+  e.probe = { x: e.x, y: e.y, tick: world.tick }
 }
 
 /** Vrai si le point est atteint. */
@@ -68,6 +77,9 @@ export function evict(world: World, b: Ent) {
   }
 }
 
+const YIELD = 0.05
+const isFree = (e: Ent) => !e.orders.length && !e.auto && !e.work && !e.moving
+
 /** Écarte les unités qui se chevauchent sans les pousser dans un mur. */
 export function separateUnits(world: World) {
   world.refreshBuckets()
@@ -81,7 +93,14 @@ export function separateUnits(world: World) {
       let dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy)
       if (d >= min) continue
       if (d < 0.01) { dx = Math.cos(e.id); dy = Math.sin(e.id); d = 1 }
-      const k = ((min - d) / min) * 0.09
+      // Une unité inactive s'efface sur le côté devant une alliée en marche, qui garde son cap.
+      const ally = o.owner === e.owner
+      if (ally && o.moving && isFree(e)) {
+        const side = Math.sign(Math.cos(o.dir) * dy - Math.sin(o.dir) * dx) || 1
+        ox -= Math.sin(o.dir) * side * YIELD; oy += Math.cos(o.dir) * side * YIELD
+        continue
+      }
+      const k = ((min - d) / min) * (ally && e.moving && isFree(o) ? 0.03 : 0.09)
       ox += (dx / d) * k; oy += (dy / d) * k
     }
     if (!ox && !oy) continue
