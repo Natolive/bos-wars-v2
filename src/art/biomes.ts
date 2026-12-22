@@ -7,6 +7,7 @@ export const BIOMES: Record<string, Biome> = {
   mesa: { ground: ['#b5713f', '#d09a5e', '#955432'], cliff: '#a94f30', leaf: '#93923c', lava: false, light: 0xffeed6 },
   caldera: { ground: ['#453f49', '#5b4a49', '#312f39'], cliff: '#38313a', leaf: '#8c5a3a', lava: true, light: 0xffdccb },
   boreal: { ground: ['#b9c8d6', '#dfe8ef', '#8fa3b5'], cliff: '#5f7690', leaf: '#3d6f68', lava: false, light: 0xe6f1ff },
+  pont: { ground: ['#6d6b39', '#94803f', '#50592f'], cliff: '#7b7266', leaf: '#c4702a', lava: false, light: 0xfff2dc },
   battlefield: { ground: ['#5b6638', '#77703f', '#4a5a33'], cliff: '#6e675c', leaf: '#5f8a34', lava: false, light: 0xfff6e2 },
   canyon: { ground: ['#a56b42', '#bd8453', '#8a5636'], cliff: '#a35a37', leaf: '#8a8b3c', lava: false, light: 0xffeed6 },
   river: { ground: ['#4d7040', '#65804a', '#3c5f3a'], cliff: '#66706a', leaf: '#3f8a45', lava: false, light: 0xf2f8ff },

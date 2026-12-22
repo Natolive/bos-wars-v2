@@ -44,6 +44,7 @@ export function paintMap(target: HTMLCanvasElement, id: string, s: number, spots
     const x = i % w, y = Math.floor(i / w)
     if (tiles[i] === 'x') g.fillStyle = '#1c2126'
     else if (tiles[i] === 'w') g.fillStyle = biome.lava ? '#c9481a' : '#1f5d78'
+    else if (tiles[i] === 'r') g.fillStyle = '#9aa1a7'
     else g.fillStyle = biome.ground[noise(x * 0.14, y * 0.14) > 0.55 ? 1 : 0]
     g.fillRect(x * s, y * s, s, s)
   }

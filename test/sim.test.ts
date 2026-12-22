@@ -105,7 +105,14 @@ for (const [id, { data }] of Object.entries(MAPS)) test(`carte ${id} : équitabl
   for (let i = 0; i < data.tiles.length; i++) assert.equal(data.tiles[i], data.tiles[data.tiles.length - 1 - i])
 })
 
-for (const [id, a, b] of [['battlefield', 'default', 'rush'], ['river', 'rush', 'tankrush'], ['delta', 'default', 'rush'], ['mesa', 'default', 'default'], ['caldera', 'tankrush', 'default'], ['boreal', 'rush', 'default']] as [string, Strategy, Strategy][])
+test('carte pont : le pont est le seul passage, et personne ne peut le boucher', () => {
+  const m = MAPS.pont.data, cut = { ...m, tiles: m.tiles.replaceAll('r', 'w') }
+  const crosses = (map: MapData) => { const s = new Sim(map), [a, b] = [0, 1].map(p => s.owned(p).find(e => e.type === 'engineer')!); return s.region(a.x | 0, a.y | 0) === s.region(b.x | 0, b.y | 0) }
+  assert.equal(crosses(m), true); assert.equal(crosses(cut), false)
+  assert.equal(new Sim(m).canPlace('radar', 59, 59), false)
+})
+
+for (const [id, a, b] of [['battlefield', 'default', 'rush'], ['river', 'rush', 'tankrush'], ['delta', 'default', 'rush'], ['mesa', 'default', 'default'], ['caldera', 'tankrush', 'default'], ['boreal', 'rush', 'default'], ['pont', 'default', 'tankrush']] as [string, Strategy, Strategy][])
   test(`partie IA ${a} contre ${b} sur ${id}`, () => {
     const s = new Sim(maps[id], 7), ais = [new AI(s, 0, a, 1), new AI(s, 1, b, 1)]
     const t0 = performance.now(); let worst = 0, made = ''

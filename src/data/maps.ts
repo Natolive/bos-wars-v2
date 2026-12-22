@@ -1,5 +1,5 @@
 // Cartes originales, symétriques par rotation de 180° pour un départ équitable.
-import { noise, rng } from '../util/noise.ts'
+import { noise, rng, smooth } from '../util/noise.ts'
 import type { MapData } from '../sim/types.ts'
 import { cos, hypot, sin } from '../util/math.ts'
 
@@ -8,8 +8,8 @@ interface Plan {
   title: string; size: number; seed: number
   /** centre de la base du joueur 0 (l'autre est symétrique) */
   base: P
-  /** g, x ou w pour une case, avant ouverture des routes */
-  paint: (x: number, y: number, n: number) => 'g' | 'x' | 'w'
+  /** g, x, w, ou r (pont : praticable mais non constructible) pour une case, avant ouverture des routes */
+  paint: (x: number, y: number, n: number) => 'g' | 'x' | 'w' | 'r'
   /** routes toujours praticables : [demi-largeur, points...] */
   roads: [number, ...P[]][]
   spots: P[]; weak: P[]; rocks: P[]
@@ -106,6 +106,21 @@ const PLANS: Record<string, Plan & { blurb: string }> = {
     },
     roads: [[5, [18, 24], [40, 42], [51.5, 51.5]], [3.4, [18, 24], [50, 12], [90, 14], [90, 50]], [3.4, [18, 24], [14, 56], [36, 62], [51, 51]]],
     spots: [[8, 20], [14, 34], [28, 16], [50, 11], [13, 58], [90, 12]], weak: [[42, 38], [60, 36], [30, 60]], rocks: [[30, 32], [40, 20], [10, 46]],
+  },
+  pont: {
+    title: 'Le Grand Pont', blurb: 'Deux vastes territoires très riches, un seul pont. Par les airs, tout est permis.', size: 120, seed: 211, base: [20, 28], forest: 0.4,
+    paint: (x, y, n) => {
+      const v = y - 59.5, bend = smooth(8, 24, Math.abs(v)) // le fleuve ne serpente que loin du pont
+      if (Math.abs(v) < 6 && Math.abs(x - 59.5) < 10) return 'r'
+      if (Math.abs(x - 59.5 - 7 * bend * sin(v * 0.09)) < 8.5 + bend * (n - 0.3) * 4) return 'w'
+      const e = Math.min(x, y, 119 - x, 119 - y); if (e < 3.4 * n + 0.6) return 'x'
+      return n > 0.73 ? 'x' : 'g'
+    },
+    roads: [[4.5, [20, 28], [34, 48], [45, 59.5]], [8, [42, 54], [42, 65]], [3.4, [20, 28], [19, 62], [25, 98]], [3.4, [45, 59.5], [39, 84], [25, 98]], [3, [20, 28], [43, 22]]],
+    spots: [[8, 22], [10, 36], [26, 14], [32, 30], [14, 57], [30, 54], [36, 41], [40, 13], [11, 80], [24, 91], [36, 74], [13, 106], [35, 106],
+      [16, 9], [20, 45], [6, 47], [40, 50], [22, 66], [7, 69], [42, 69], [16, 87], [40, 83],
+      [6, 95], [24, 112], [49, 6], [25, 79], [6, 6], [26, 101], [32, 6], [48, 77], [38, 60], [16, 97], [35, 21], [33, 89], [6, 112], [27, 40], [17, 73], [6, 60], [46, 19], [9, 14]],
+    weak: [[43, 27], [28, 68], [42, 93]], rocks: [[36, 20], [12, 46], [24, 46], [24, 62], [37, 64], [16, 71], [31, 84], [22, 104], [40, 99], [8, 94]],
   },
 }
 export const MAPS: Record<string, { blurb: string; data: MapData }> = Object.fromEntries(Object.entries(PLANS).map(([k, p]) => [k, { blurb: p.blurb, data: buildMap(p) }]))

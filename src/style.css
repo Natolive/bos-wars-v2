@@ -72,12 +72,12 @@ body:not(.in-menu) #menu { display: none }
 .brand p { margin-top: 18px; font-size: 19px; max-width: 28ch }
 #setup { display: grid; gap: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 24px }
 fieldset { border: 0; padding: 0; min-width: 0 } legend { font-weight: 600; font-size: 17px; margin-bottom: 8px; padding: 0 }
-#maps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px }
-#maps label { cursor: pointer; display: grid; gap: 5px; align-content: start; font-weight: 500; line-height: 1.25 }
+#maps { display: grid; grid-template-columns: repeat(20, 1fr); gap: 10px 0; margin: 0 -5px }
+#maps label { grid-column: span 4; margin: 0 5px; cursor: pointer; display: grid; gap: 5px; align-content: start; font-weight: 500; line-height: 1.25 }
 #maps canvas { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; outline: 1px solid var(--line) }
 #maps input, .seg input { position: absolute; opacity: 0; pointer-events: none }
 #maps label:hover canvas { outline-color: var(--dim) } #maps input:checked + canvas { outline: 3px solid var(--magma) } #maps input:focus-visible + canvas { outline-color: var(--energy) }
-#maps label.old { font-size: 13px; color: var(--dim) } #maps label.old canvas { aspect-ratio: 2 }
+#maps label.old { grid-column: span 5; font-size: 13px; color: var(--dim) } #maps label.old canvas { aspect-ratio: 2 }
 #blurb { margin-top: 10px; color: var(--dim); min-height: 1.45em }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px }
 .seg { display: flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden }
@@ -97,5 +97,5 @@ dialog table { width: 100%; border-collapse: collapse; margin-bottom: 20px } dia
 dialog .btns { display: flex; gap: 10px; flex-wrap: wrap } dialog button { padding: 12px 18px }
 
 @media (max-width: 1100px) { #menu { grid-template-columns: 1fr; gap: 24px } .brand h1 { font-size: 64px } #cmd { grid-template-columns: repeat(5, 54px) } #cmd button { width: 54px; height: 54px } .res { width: 215px } #info { min-width: 0 } }
-@media (max-width: 640px) { #maps { grid-template-columns: 1fr 1fr } .row { grid-template-columns: 1fr } }
+@media (max-width: 640px) { #maps label, #maps label.old { grid-column: span 10 } .row { grid-template-columns: 1fr } }
 @media (prefers-reduced-motion: reduce) { #log p { align-self: start; background: rgba(8, 13, 19, .78); padding: 3px 10px; border-radius: 3px; animation-timing-function: step-end } }

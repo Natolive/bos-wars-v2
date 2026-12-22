@@ -1,6 +1,7 @@
 // Assemble les couches de la scène et les dessine à chaque image.
 import { Application, Container, Sprite, TilingSprite } from 'pixi.js'
 import { BIOMES } from '../art/biomes.ts'
+import { bridge } from '../art/bridge.ts'
 import { liquid, terrain } from '../art/terrain.ts'
 import type { Sim } from '../sim/sim.ts'
 import type { Ev } from '../sim/types.ts'
@@ -68,10 +69,18 @@ export class Renderer {
     const land = new Sprite(texture(terrain(sim.w, sim.h, sim.tiles, biome)))
     land.width = w
     land.height = h
+    const deck = bridge(sim.w, sim.tiles), spans: Sprite[] = []
+    if (deck) {
+      const s = new Sprite(texture(deck.tex))
+      s.position.set(deck.x * T, deck.y * T)
+      s.width = deck.w * T
+      s.height = deck.h * T
+      spans.push(s)
+    }
     this.fog = new Fog(sim)
     const { ground, things, sky, fx } = this.layers
     things.tint = biome.light
-    this.world.addChild(...this.liquids, land, ground, this.overlay.below, things, sky, fx, this.fog.sprite, this.overlay.above, this.overlay.labels)
+    this.world.addChild(...this.liquids, land, ...spans, ground, this.overlay.below, things, sky, fx, this.fog.sprite, this.overlay.above, this.overlay.labels)
   }
 
   play(ev: Ev) { this.effects.play(ev) }

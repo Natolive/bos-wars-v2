@@ -10,6 +10,7 @@ export function terrain(w: number, h: number, tiles: string, b: Biome): HTMLCanv
   const at = (x: number, y: number, t: string) => tiles[Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))] === t ? 1 : 0
   const field = (t: string) => { const f = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) f[y * w + x] = at(x, y, t); return f }
   const FX = field('x'), FW = field('w')
+  for (let i = 0; i < tiles.length; i++) if (tiles[i] === 'r') FW[i] = 1 // l'eau coule sous le pont
   const sample = (f: Float32Array, x: number, y: number) => {
     x -= 0.5; y -= 0.5; const xi = Math.floor(x), yi = Math.floor(y), u = x - xi, v = y - yi
     const X0 = Math.min(w - 1, Math.max(0, xi)), X1 = Math.min(w - 1, Math.max(0, xi + 1)), Y0 = Math.min(h - 1, Math.max(0, yi)) * w, Y1 = Math.min(h - 1, Math.max(0, yi + 1)) * w
