@@ -15,6 +15,7 @@ export class World {
   shots: Shot[] = []
   /** Ce qui s'est passé depuis la dernière lecture ; vidé par l'affichage. */
   events: Ev[] = []
+  /** équipe gagnante, -1 tant que la partie dure */
   winner = -1
   /** id de l'objet fixe occupant la case, 0 = libre */
   occ: Int32Array
@@ -30,24 +31,27 @@ export class World {
   private nextId = 1
   private seed: number
 
-  constructor(map: MapData, seed = 1) {
+  /** `teams` : équipe de chaque joueur, -1 pour une base laissée vide ; par défaut, chacun pour soi. */
+  constructor(map: MapData, seed = 1, teams = map.stored.map((_, i) => i)) {
     this.w = map.w; this.h = map.h; this.tiles = map.tiles; this.seed = seed
     const n = map.w * map.h
     this.occ = new Int32Array(n); this.hot = new Int32Array(n)
     this.buckets = Array.from({ length: n }, () => [])
     this.paths = new Pathfinder(this)
-    for (const s of map.stored) {
+    for (const [i, s] of map.stored.entries()) {
+      const team = teams[i], mate = this.players.find(p => p.team === team)
       // Certaines cartes démarrent à 0 : on garantit de quoi lancer une première centrale et une pompe.
       this.players.push({
+        team, out: team < 0,
         stored: [Math.max(s[0], 2000) * HZ, Math.max(s[1], 1000) * HZ], cap: [0, 0], prod: [0, 0], want: [0, 0], used: [0, 0],
-        visible: new Uint8Array(n), explored: new Uint8Array(n), kills: 0, lost: 0, made: 0, total: [0, 0],
+        visible: mate?.visible ?? new Uint8Array(n), explored: mate?.explored ?? new Uint8Array(n), kills: 0, lost: 0, made: 0, total: [0, 0],
       })
     }
     // Les points chauds d'abord : une pompe se pose dessus.
     const units = [...map.units].sort((a, b) => +isHotspot(b[0]) - +isHotspot(a[0]))
     for (const [t, owner, x, y] of units) {
       const type = t.startsWith('tree') ? 'tree' : t
-      if (DEFS[type]) this.spawn(type, owner, x, y)
+      if (DEFS[type] && (owner < 0 || teams[owner] >= 0)) this.spawn(type, owner, x, y)
     }
   }
 
@@ -60,6 +64,8 @@ export class World {
   // --- Entités
 
   get(id: number) { const e = this.ents.get(id); return e && !e.dead ? e : undefined }
+
+  allied(a: number, b: number) { return a === b || (a >= 0 && b >= 0 && this.players[a].team === this.players[b].team) }
 
   owned(p: number) { return [...this.ents.values()].filter(e => e.owner === p) }
 

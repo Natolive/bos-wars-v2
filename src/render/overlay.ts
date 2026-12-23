@@ -8,7 +8,7 @@ import { HZ, type Ent } from '../sim/types.ts'
 import type { Camera } from './camera.ts'
 import type { EntityViews } from './entity-views.ts'
 import { drawRoutes } from './routes.ts'
-import { ME } from './side.ts'
+import { isFoe, ME } from './side.ts'
 import { sprite, T } from './textures.ts'
 
 export interface Ghost { type: string; tx: number; ty: number; ok: boolean }
@@ -82,7 +82,7 @@ export class Overlay {
     const m = this.below, o = this.above, z = 1 / this.camera.zoom
     for (const id of this.selection) {
       const e = this.sim.ents.get(id); if (!e) continue
-      const col = e.owner < 0 ? 0xffd27a : e.owner !== ME ? 0xff6a4a : 0x7fe3ff
+      const col = e.owner < 0 ? 0xffd27a : isFoe(e.owner) ? 0xff6a4a : e.owner !== ME ? 0x7dffa0 : 0x7fe3ff
       if (e.def.kind === 'building' || e.owner < 0) {
         const [w, h] = e.def.size, x = e.tx * T - 3, y = e.ty * T - 3, W = w * T + 6, H = h * T + 6, L = Math.min(14, W / 3)
         for (const [a, b, sx, sy] of [[x, y, 1, 1], [x + W, y, -1, 1], [x, y + H, 1, -1], [x + W, y + H, -1, -1]]) o.moveTo(a + sx * L, b).lineTo(a, b).lineTo(a, b + sy * L)

@@ -79,21 +79,24 @@ kbd { position: absolute; left: 4px; top: 1px; font: 600 12px 'Saira Variable', 
 .cost { display: flex; gap: 14px; margin: 3px 0; font-weight: 600 } .cost :nth-child(1) { color: var(--energy) } .cost :nth-child(2) { color: var(--magma) } .cost :nth-child(3) { color: var(--dim); font-weight: 400 }
 
 /* --- Menu --- */
-#menu { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 660px); gap: 48px; align-items: end; padding: clamp(24px, 5vw, 72px); overflow: auto; background: linear-gradient(90deg, rgba(5, 8, 12, .5), rgba(5, 8, 12, .25) 40%, rgba(5, 8, 12, .82)) }
+#menu { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 660px); gap: 48px; align-items: end; padding: clamp(20px, 3vh, 72px) clamp(24px, 5vw, 72px); overflow: auto; background: linear-gradient(90deg, rgba(5, 8, 12, .5), rgba(5, 8, 12, .25) 40%, rgba(5, 8, 12, .82)) }
 body:not(.in-menu) #menu { display: none }
 .brand { align-self: end; text-shadow: 0 2px 24px rgba(0, 0, 0, .8) }
 .brand h1 { font-size: clamp(64px, 9vw, 148px); font-weight: 800; font-stretch: 75%; line-height: .86; letter-spacing: -.02em }
 .brand p { margin-top: 18px; font-size: 19px; max-width: 28ch }
 #version { margin-top: 18px; padding: 8px 14px; font-size: 15px }
 .brand nav { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 14px; font-size: 15px } .brand nav a, dialog a { color: var(--ink) }
-#setup { display: grid; gap: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 24px }
+#setup { display: grid; gap: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 18px 24px }
 fieldset { border: 0; padding: 0; min-width: 0 } legend { font-weight: 600; font-size: 17px; margin-bottom: 8px; padding: 0 }
-#maps { display: grid; grid-template-columns: repeat(20, 1fr); gap: 10px 0; margin: 0 -5px }
-#maps label { grid-column: span 4; margin: 0 5px; cursor: pointer; display: grid; gap: 5px; align-content: start; font-weight: 500; line-height: 1.25 }
+#maps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px }
+#maps label { cursor: pointer; display: grid; align-content: start; font-size: 14px; font-weight: 500; line-height: 1.25 } #maps canvas { margin-bottom: 5px } #maps small { color: var(--dim); font-weight: 400; font-size: 13px }
 #maps canvas { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; outline: 1px solid var(--line) }
 #maps input, .seg input { position: absolute; opacity: 0; pointer-events: none }
 #maps label:hover canvas { outline-color: var(--dim) } #maps input:checked + canvas { outline: 3px solid var(--magma) } #maps input:focus-visible + canvas { outline-color: var(--energy) }
-#maps label.old { grid-column: span 5; font-size: 13px; color: var(--dim) } #maps label.old canvas { aspect-ratio: 2 }
+#maps label.old { color: var(--dim) }
+#bots { display: grid; gap: 6px } .bot { display: grid; grid-template-columns: 74px minmax(0, 1fr) 190px; gap: 12px; align-items: center } .bot[hidden] { display: none } .bot.absent > :not(.level) { opacity: .45 }
+.bot .side { visibility: hidden } .bot.teams .side { visibility: visible } .bot .seg label { padding: 5px 4px }
+.dot { display: inline-block; width: 11px; height: 11px; margin-right: 8px; border-radius: 50%; background: var(--line) }
 #blurb { margin-top: 10px; color: var(--dim); min-height: 1.45em }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px }
 .seg { display: flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden }
@@ -111,8 +114,9 @@ dialog::backdrop { background: rgba(3, 5, 8, .6) }
 dialog h2 { font-size: 40px; font-weight: 800; font-stretch: 80%; line-height: 1 } dialog p { margin: 8px 0 16px; color: var(--dim) }
 dialog table { width: 100%; border-collapse: collapse; margin-bottom: 20px } dialog td, dialog th { padding: 5px 0; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400 } dialog :is(td, th):first-child { text-align: left; color: var(--dim) }
 .changelog { max-height: 55vh; overflow: auto; margin: 16px 0 20px } .changelog h3 { font-size: 20px } .changelog time { color: var(--dim); font-size: 14px } .changelog ul { margin: 8px 0 22px; padding-left: 20px; display: grid; gap: 6px; line-height: 1.4 }
+.scores { font-size: 14px } .scores :is(td, th) + :is(td, th) { padding-left: 14px }
 dialog .btns { display: flex; gap: 10px; flex-wrap: wrap } dialog button { padding: 12px 18px }
 
 @media (max-width: 1100px) { #menu { grid-template-columns: 1fr; gap: 24px } .brand h1 { font-size: 64px } #cmd { grid-template-columns: repeat(5, 54px) } #cmd button { width: 54px; height: 54px } .res { width: 215px } #info { min-width: 0 } }
-@media (max-width: 640px) { #maps label, #maps label.old { grid-column: span 10 } .row { grid-template-columns: 1fr } }
+@media (max-width: 640px) { #maps { grid-template-columns: repeat(3, minmax(0, 1fr)) } .bot { grid-template-columns: 74px minmax(0, 1fr) } .bot .side { grid-column: 2; display: none } .bot.teams .side { display: flex } .row { grid-template-columns: 1fr } }
 @media (prefers-reduced-motion: reduce) { #log p { align-self: start; background: rgba(8, 13, 19, .78); padding: 3px 10px; border-radius: 3px; animation-timing-function: step-end } }

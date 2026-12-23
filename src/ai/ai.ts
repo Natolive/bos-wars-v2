@@ -38,6 +38,8 @@ export class AI {
   /** 5 = facile, 3 = normal, 1 = difficile (valeurs d'origine) */
   difficulty: number
   private level: Level
+  /** moment de réflexion, tiré au sort : sans lui, toutes les parties d'une carte commenceraient à l'identique */
+  private phase: number
   private scout: Scout
   private army: Army
   /** bras que le revenu permet encore d'occuper à bâtir */
@@ -51,13 +53,14 @@ export class AI {
   constructor(sim: Sim, me: number, difficulty: number) {
     this.sim = sim; this.me = me; this.difficulty = difficulty
     this.level = LEVELS[difficulty] ?? LEVELS[3]
+    this.phase = Math.floor(sim.rand() * HZ * this.level.think)
     this.scout = new Scout(sim, me)
     this.army = new Army(sim, me, this.scout, this.level)
   }
 
   /** À appeler à chaque cycle ; ne réfléchit qu'une fois par seconde au plus. */
   update() {
-    if (this.sim.tick % (HZ * this.level.think) !== 7) return
+    if (this.sim.tick % (HZ * this.level.think) !== this.phase) return
     const mine = this.sim.owned(this.me), home = mine.find(e => e.type === 'vault') ?? mine.find(e => e.def.kind === 'building')
     this.scout.update()
     this.remember(mine)
@@ -145,9 +148,9 @@ export class AI {
   }
 
   /** Peut-on aller poser une pompe ici ? */
-  private claimable(spot: Ent, home: Ent | undefined, foes: Ent[]) {
-    const base = foes.find(e => e.type === 'vault')
-    return this.safe(spot) && (!home || !base || gap(spot, home) < gap(spot, base) * this.level.reach)
+  private claimable(spot: Ent, home: Ent | undefined, foes: Ent[], friends: Ent[]) {
+    return this.safe(spot) && (!home || foes.every(f => f.type !== 'vault' || gap(spot, home) < gap(spot, f) * this.level.reach))
+      && (!home || friends.every(f => gap(spot, home) <= gap(spot, f))) // le terrain d'un allié lui revient
       && !foes.some(f => f.def.kind === 'building' && f.def.range && gap(f, spot) < 10)
   }
 
@@ -160,7 +163,8 @@ export class AI {
   private build(mine: Ent[], home: Ent | undefined) {
     const { tick } = this.sim
     for (const [type, until] of this.failed) if (until < tick) this.failed.delete(type)
-    const engineers = mine.filter(e => e.type === 'engineer'), foes = [...this.sim.ents.values()].filter(e => e.owner === 1 - this.me)
+    const engineers = mine.filter(e => e.type === 'engineer'), others = [...this.sim.ents.values()].filter(e => e.owner >= 0 && e.owner !== this.me)
+    const foes = others.filter(e => !this.sim.allied(e.owner, this.me)), friends = others.filter(e => e.type === 'vault' && !foes.includes(e))
     const free = engineers.filter(e => !e.orders.some(o => o.t === 'build' || o.t === 'repair' || o.t === 'move') && (!home || this.linked(e, home)))
     let busy = engineers.filter(e => e.orders.some(o => o.t === 'build' || (o.t === 'repair' && (this.sim.get(o.id)?.progress ?? -1) >= 0))).length
     const { prod, stored } = this.player, producing = mine.some(e => FACTORIES.includes(e.type))
@@ -170,7 +174,7 @@ export class AI {
       const wish = this.wishes(mine, home).find(w => !this.failed.has(w.type)) // chaque chantier ouvert change les besoins
       if (!wish) break
       const { type, near } = wish
-      const at = findSite(this.sim, this.me, type, free[0], mine, { near, allowed: spot => this.claimable(spot, home, foes) })
+      const at = findSite(this.sim, this.me, type, free[0], mine, { near, allowed: spot => this.claimable(spot, home, foes, friends) })
       if (!at) { this.failed.set(type, tick + RETRY); continue }
       const hands = Math.min(DEFS[type].cost[0] > 3000 ? 3 : 1, affordable - busy)
       const crew = free.sort((a, b) => gap(a, { x: at[0], y: at[1] }) - gap(b, { x: at[0], y: at[1] })).splice(0, hands)
@@ -189,7 +193,8 @@ export class AI {
     }
     const ready = mine.filter(b => b.def.trains.length && b.progress < 0 && b.queue.length < 1)
     const engineers = mine.filter(e => e.type === 'engineer').length + mine.reduce((n, b) => n + b.queue.filter(q => q === 'engineer').length, 0)
-    const wanted = Math.min(level.engineers, 5 + Math.floor(prod[0] / 80))
+    const { cap } = this.player, full = stored[0] > cap[0] * 0.8 && stored[1] > cap[1] * 0.8 // des stocks pleins : il manque des bras
+    const wanted = Math.min(level.engineers, 5 + Math.floor(prod[0] / 80) + (full ? 4 : 0))
     if (engineers < wanted) {
       const b = ready.find(b => b.type === 'vault') ?? (engineers < 2 ? ready.find(b => b.def.trains.includes('engineer')) : undefined)
       if (b) this.sim.train(b.id, 'engineer')

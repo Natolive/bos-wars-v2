@@ -9,20 +9,21 @@ import { HZ } from '../sim/types.ts'
 import { clearLog, say } from '../ui/log.ts'
 import { loadMinimap } from '../ui/minimap.ts'
 import { restoreSpeed, setSpeed } from '../ui/speed.ts'
-import { camera, ENEMY, game, ME, playAs, renderer, selection, type MatchConfig } from './state.ts'
+import { camera, game, ME, playAs, renderer, selection, type MatchConfig } from './state.ts'
 
 /** Avance de la partie de démonstration, en secondes. */
 const DEMO_HEAD_START = 330
 /** Les deux jeux comparent leur état à cet intervalle, en cycles. */
 const HASH_EVERY = 10 * HZ
 
-function load(map: string, mode: 'menu' | 'game', online?: { net: Client; start: Start }) {
+function load(map: string, mode: 'menu' | 'game', sides: number[], online?: { net: Client; start: Start }) {
   if (game.net) { // on quitte une partie en ligne
     game.net.leave()
     restoreSpeed()
   }
-  playAs(online?.start.me ?? 0)
-  const sim = new Sim(CATALOG[map].data, online?.start.seed ?? Math.floor(Math.random() * 1e9))
+  const { data } = CATALOG[map], teams = data.stored.map((_, i) => sides[i] ?? -1)
+  playAs(online?.start.me ?? 0, teams)
+  const sim = new Sim(data, online?.start.seed ?? Math.floor(Math.random() * 1e9), teams)
   Object.assign(game, {
     sim, mode, net: online?.net ?? null, ais: [], played: 0, paused: false, over: false, placing: null, attacking: false, building: false,
     groups: [], alert: null, demolishUntil: 0, panelsDirty: true,
@@ -37,14 +38,14 @@ function load(map: string, mode: 'menu' | 'game', online?: { net: Client; start:
 
 export function startMatch(config: MatchConfig) {
   game.config = config
-  load(config.map, 'game')
-  game.ais = [new AI(game.sim, ENEMY, config.difficulty)]
+  load(config.map, 'game', [0, ...config.bots.map(b => b?.team ?? -1)])
+  game.ais = config.bots.flatMap((b, i) => (b ? [new AI(game.sim, i + 1, b.level)] : []))
   begin()
 }
 
 export function startOnline(net: Client, start: Start) {
   game.config = { ...game.config, map: start.map }
-  load(start.map, 'game', { net, start })
+  load(start.map, 'game', [0, 1], { net, start })
   setSpeed(start.speed, false)
   begin()
 }
@@ -58,8 +59,8 @@ export const restart = () => startMatch(game.config)
 
 /** L'écran d'accueil montre une vraie partie entre deux IA, déjà bien engagée. */
 export function startDemo() {
-  load('delta', 'menu')
-  game.ais = [new AI(game.sim, ME, 1), new AI(game.sim, ENEMY, 1)]
+  load('delta', 'menu', [0, 1])
+  game.ais = [new AI(game.sim, ME, 1), new AI(game.sim, 1, 1)]
   for (let i = 0; i < DEMO_HEAD_START * HZ; i++) advance()
 }
 

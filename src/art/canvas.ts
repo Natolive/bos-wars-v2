@@ -2,7 +2,9 @@
 
 export const PX = 96 // pixels de texture par case
 
-export const TEAM = ['#2fb8ff', '#ff5436']
+/** Couleurs des camps ; voir `palette` pour leur attribution. */
+export const TEAM = ['#2fb8ff', '#ff5436', '#4fd67a', '#1fd1b0', '#b57bff', '#f4e04d']
+export const TEAM_NAME = ['Bleu', 'Rouge', 'Vert', 'Turquoise', 'Violet', 'Jaune']
 
 export type C = CanvasRenderingContext2D
 

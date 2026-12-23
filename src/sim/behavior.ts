@@ -38,7 +38,6 @@ export function updateUnit(world: World, e: Ent) {
       const near = hypot(Math.max(o.tx - e.x, 0, e.x - o.tx - w), Math.max(o.ty - e.y, 0, e.y - o.ty - h))
       if (near > 1) { if (go(world, e, o.tx, o.ty, 0.9, w, h) && near > 1.5) done(); return }
       const b = world.spawn(o.type, e.owner, o.tx, o.ty, true)
-      b.seenBy |= 1 << e.owner
       evict(world, b)
       e.orders[0] = { t: 'repair', id: b.id }; clearPath(e)
       return

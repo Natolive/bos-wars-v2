@@ -12,8 +12,8 @@ import { World } from './world.ts'
 import { hypot } from '../util/math.ts'
 
 export class Sim extends World {
-  constructor(map: MapData, seed = 1) {
-    super(map, seed)
+  constructor(map: MapData, seed = 1, teams?: number[]) {
+    super(map, seed, teams)
     this.refreshBuckets(); updateVision(this)
     // Les abords de la base sont déjà cartographiés : on voit ses premiers points chauds.
     for (const e of this.ents.values()) if (e.type === 'vault' && e.owner >= 0)

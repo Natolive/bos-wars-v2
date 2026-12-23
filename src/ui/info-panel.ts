@@ -3,7 +3,7 @@ import { icon } from '../art/icon.ts'
 import { DEFS } from '../data/units.ts'
 import { issue } from '../game/orders.ts'
 import { select } from '../game/selection.ts'
-import { ENEMY, game, ME } from '../game/state.ts'
+import { game, isFoe, ME, team } from '../game/state.ts'
 import { HZ, isHotspot, type Ent, type Order } from '../sim/types.ts'
 import { $, el, fmt } from './dom.ts'
 
@@ -18,7 +18,7 @@ export function refreshInfo(entities: Ent[]) {
 }
 
 function card(e: Ent) {
-  const nodes = [el(`<div class="one"><img alt="" src="${icon(e.type, e.owner === ENEMY ? 1 : 0)}"><div><h2>${e.def.name}</h2>${e.owner >= 0 ? '<div class="hp"><i></i></div>' : ''}<p class="state num"></p><p>${stats(e)}</p></div></div>`)]
+  const nodes = [el(`<div class="one"><img alt="" src="${icon(e.type, team(e.owner))}"><div><h2>${e.def.name}</h2>${e.owner >= 0 ? '<div class="hp"><i></i></div>' : ''}<p class="state num"></p><p>${stats(e)}</p></div></div>`)]
   if (e.owner === ME && e.queue.length) nodes.push(queue(e))
   return nodes
 }
@@ -68,7 +68,7 @@ function status(e: Ent) {
   if (e.owner < 0) return `${fmt((e.held[0] || e.held[1]) / HZ)} ${e.held[0] ? 'énergie' : 'magma'} restant`
   if (e.progress >= 0) return `En construction, ${Math.floor(100 * ratio(e.progress, e.def.cost))} %`
   const hp = `${Math.ceil(e.hp)} / ${e.def.hp} PV`
-  if (e.owner !== ME) return hp
+  if (e.owner !== ME) return `${isFoe(e.owner) ? 'Ennemi' : 'Allié'}, ${hp}`
   const activity = e.orders[0] ? ACTIVITY[e.orders[0].t] : e.queue.length ? 'en production' : ''
   return activity ? `${hp}, ${activity}` : hp
 }

@@ -51,6 +51,7 @@ export interface Ent {
   /** cible sur laquelle l'unité travaille ce cycle */
   work: number
   fix: number
+  /** équipes qui ont déjà vu cet objet fixe, un bit chacune */
   seenBy: number
   lastHit: number
   dead: boolean
@@ -70,8 +71,13 @@ export type Ev =
   | { t: 'built'; e: Ent }
   | { t: 'hurt'; e: Ent }
   | { t: 'heal'; e: Ent }
+  | { t: 'out'; player: number }
 
 export interface Player {
+  /** les joueurs d'une même équipe partagent la vue et ne se tirent pas dessus ; -1 = place vide */
+  team: number
+  /** éliminé, ou absent dès le départ */
+  out: boolean
   stored: [number, number]; cap: [number, number]
   prod: [number, number]; want: [number, number]; used: [number, number]
   visible: Uint8Array; explored: Uint8Array

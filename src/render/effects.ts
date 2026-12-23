@@ -7,7 +7,7 @@ import { isKnown } from '../sim/vision.ts'
 import type { Camera } from './camera.ts'
 import type { EntityViews } from './entity-views.ts'
 import type { Particles } from './particles.ts'
-import { ME } from './side.ts'
+import { isFoe, ME, team } from './side.ts'
 
 export class Effects {
   private particles: Particles
@@ -41,7 +41,7 @@ export class Effects {
     if (ev.t === 'fire') {
       const e = ev.e; if (!seen(e.x, e.y)) return
       const a = Math.atan2(ev.y - e.y, ev.x - e.x)
-      const m = e.def.kind === 'building' ? (e.type === 'cannon' ? 1.9 : 1) : unitArt(e.type, e.owner).muzzle * unitArt(e.type, e.owner).scale / PX
+      const m = e.def.kind === 'building' ? (e.type === 'cannon' ? 1.9 : 1) : unitArt(e.type, team(e.owner)).muzzle * unitArt(e.type, team(e.owner)).scale / PX
       const h = e.def.kind === 'building' ? 0.3 : 0, side = this.views.recoil(e.id)
       const x = e.x + Math.cos(a) * m - Math.sin(a) * side, y = e.y - h + Math.sin(a) * m + Math.cos(a) * side
       if (ev.missile === 'bomb') return
@@ -49,7 +49,7 @@ export class Effects {
       this.particles.emit('glow', x, y, { life: 0.09, size: big ? 2.6 : 0.9, tint: 0xffd890, add: true })
       if (ev.missile === 'bullet') {
         const tx = ev.x + (Math.random() - 0.5) * 0.4, ty = ev.y + (Math.random() - 0.5) * 0.4, l = Math.hypot(tx - x, ty - y)
-        this.particles.emit('glow', (x + tx) / 2, (y + ty) / 2, { life: 0.08, size: 0.13, stretch: l / 0.13, rot: Math.atan2(ty - y, tx - x), tint: e.owner !== ME ? 0xffa27a : 0xa8e4ff, add: true })
+        this.particles.emit('glow', (x + tx) / 2, (y + ty) / 2, { life: 0.08, size: 0.13, stretch: l / 0.13, rot: Math.atan2(ty - y, tx - x), tint: isFoe(e.owner) ? 0xffa27a : 0xa8e4ff, add: true })
         this.particles.sparks(tx, ty, 2, 2.5, 0xffd9a0, 0.1)
       } else this.particles.emit('smoke', x, y, { life: 0.8, size: big ? 1.1 : 0.7, tint: 0xb9b2a8, a: 0.4, vx: Math.cos(a), vy: Math.sin(a), grow: 1.2, drag: 2 })
     } else if (ev.t === 'impact') { if (seen(ev.x, ev.y)) this.explode(ev.x, ev.y, ev.missile === 'bomb' ? 1.5 : ev.missile === 'shell' ? 0.85 : 0.6) }

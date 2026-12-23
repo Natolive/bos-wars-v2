@@ -95,7 +95,7 @@ export function separateUnits(world: World) {
       if (d >= min) continue
       if (d < 0.01) { dx = cos(e.id); dy = sin(e.id); d = 1 }
       // Une unité inactive s'efface sur le côté devant une alliée en marche, qui garde son cap.
-      const ally = o.owner === e.owner
+      const ally = world.allied(o.owner, e.owner)
       if (ally && o.moving && isFree(e)) {
         const side = Math.sign(cos(o.dir) * dy - sin(o.dir) * dx) || 1
         ox -= sin(o.dir) * side * YIELD; oy += cos(o.dir) * side * YIELD

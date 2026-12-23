@@ -127,7 +127,7 @@ test('bâtiments prévus : listés une fois, réservent leur place, annulables u
   assert.ok(s.owned(0).some(e => e.type === 'powerplant'))
 })
 
-for (const id of Object.keys(maps))
+for (const id of Object.keys(maps).filter(id => maps[id].stored.length === 2))
   test(`partie IA contre IA sur ${id}`, () => {
     const s = new Sim(maps[id], 7), ais = [new AI(s, 0, 1), new AI(s, 1, 1)]
     const t0 = performance.now(); let worst = 0, made = ''
@@ -142,6 +142,33 @@ for (const id of Object.keys(maps))
     for (const e of s.ents.values()) assert.ok(Number.isFinite(e.x + e.y + e.hp), e.type)
     assert.ok(s.players[0].kills + s.players[1].kills > 5, 'les IA doivent se battre')
   })
+
+test('équipes : vue partagée, pas de tir entre alliés, dernière équipe debout gagnante', () => {
+  const four: MapData = { ...flat([['vault', 0, 0, 0], ['vault', 1, 24, 0], ['vault', 2, 0, 24], ['vault', 3, 24, 24], ['tank', 0, 12, 12], ['tank', 1, 14, 12], ['tank', 2, 12, 20]]), stored: Array(4).fill([5000, 5000]) }
+  const s = new Sim(four, 1, [0, 0, 1, -1]), [a, b] = [0, 1].map(p => s.owned(p).find(e => e.type === 'tank')!)
+  assert.equal(s.owned(3).length, 0, 'place vide')
+  assert.ok(s.isSeen(s.owned(1)[0], 0), 'je vois ce que voit mon allié')
+  applyCommand(s, 0, { t: 'order', ids: [a.id], order: { t: 'attack', id: b.id }, queued: false })
+  assert.equal(a.orders.length, 0, 'ordre contre un allié refusé')
+  run(s, 3); assert.equal(b.hp, b.def.hp)
+  for (const e of s.owned(0)) if (e.type === 'vault') s.destroy(e.id)
+  run(s, 1); assert.deepEqual([s.players[0].out, s.owned(0).length, s.winner], [true, 0, -1], 'éliminé, son équipe continue')
+  s.destroy(s.owned(2).find(e => e.type === 'vault')!.id)
+  run(s, 1); assert.equal(s.winner, 0)
+})
+
+for (const id of Object.keys(maps).filter(id => maps[id].stored.length === 4)) test(`carte ${id} : quatre places équivalentes et reliées`, () => {
+  const { w, tiles } = maps[id], s = new Sim(maps[id]), home = s.owned(0).find(e => e.type === 'engineer')!, zone = s.region(home.x | 0, home.y | 0)
+  for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) assert.equal(tiles[y * w + x], tiles[x * w + w - 1 - y])
+  for (let p = 0; p < 4; p++) assert.ok(s.owned(p).filter(e => e.type === 'engineer').every(e => s.region(e.x | 0, e.y | 0) === zone), `joueur ${p}`)
+  for (const h of s.ents.values()) if (h.type.endsWith('hotspot')) assert.ok(s.touches(h.tx, h.ty, h.def.size, zone), `point chaud ${h.tx},${h.ty}`)
+})
+
+for (const teams of [[0, 1, 2, 3], [0, 0, 1, 1]]) test(`quatre bots, équipes ${teams} : la partie va au bout`, () => {
+  const s = new Sim(maps.vents, 3, teams), ais = teams.map((_, p) => new AI(s, p, 1))
+  while (s.winner < 0 && s.tick < 45 * 60 * HZ) { s.step(); ais.forEach(x => x.update()); s.events.length = 0 }
+  assert.ok(s.winner >= 0, 'un vainqueur')
+})
 
 /** Joue jusqu'à la victoire ou `minutes`, puis compare la valeur de ce que chacun possède. */
 function winner(map: string, levels: [number, number], minutes: number) {

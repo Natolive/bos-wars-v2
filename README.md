@@ -1,6 +1,6 @@
 # Bos Wars, version web
 
-Remake de [Bos Wars](https://www.boswars.org/) jouable dans le navigateur, en solo contre l'IA ou à deux en ligne.
+Remake de [Bos Wars](https://www.boswars.org/) jouable dans le navigateur, en solo avec un à trois bots, chacun pour soi ou en équipes, ou à deux en ligne.
 PixiJS (WebGL), TypeScript, Vite.
 
 ```sh
@@ -17,7 +17,7 @@ npm run build    # version statique dans dist/
 |---|---|---|
 | `src/data/` | Unités, bâtiments et cartes ; `classic-maps.json` est produit par `npm run maps -- <sources 2.8>` | rien |
 | `src/sim/` | Règles du jeu à 30 cycles/s, sans DOM. `world.ts` porte l'état, `sim.ts` enchaîne les systèmes (économie, comportement, combat, déplacement, vision) | `data` |
-| `src/ai/` | Adversaire : économie, chantiers et production (`ai.ts`), 3 niveaux (`levels.ts`), placement, lecture de l'ennemi et choix des unités (`scout.ts`), éclaireurs, défense, assauts et raids (`army.ts`). `matchups.ts` est produit par `node tools/matchups.ts` | `sim`, `data` |
+| `src/ai/` | Adversaire : économie, chantiers et production (`ai.ts`), 3 niveaux (`levels.ts`), placement, lecture de l'ennemi et choix des unités (`scout.ts`), choix du rival, éclaireurs, défense, assauts et raids (`army.ts`). `matchups.ts` est produit par `node tools/matchups.ts` | `sim`, `data` |
 | `src/net/` | Protocole en ligne et liaison avec le serveur | rien |
 | `server/` | Salons à deux joueurs (`rooms.ts`), et serveur de production (`index.ts`) | `src/net` |
 | `src/art/` | Tous les graphismes, dessinés en code ; `worksite.ts` pour les grues, charpentes et bras | `data` |
@@ -28,6 +28,11 @@ npm run build    # version statique dans dist/
 | `src/ui/` | HUD, commandes, mini-carte, menu, dialogues | `game` |
 
 Pour ajouter une unité : ses valeurs dans `data/units.ts`, son dessin dans `art/units.ts`, et son nom dans `trains` du bâtiment qui la produit.
+
+## Équipes
+
+`new Sim(carte, graine, équipes)` : une équipe par joueur, -1 pour une base vide, et chacun pour soi par défaut. Une équipe partage sa vue et ne se tire pas dessus (`allied` dans `world.ts`).
+Un joueur sans bâtiment ni ingénieur est éliminé ; `winner` est le numéro de l'équipe gagnante.
 
 ## Multijoueur
 

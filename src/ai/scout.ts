@@ -34,7 +34,9 @@ export class Scout {
   private me: number
   /** unités et tourelles ennemies aperçues */
   private seen = new Map<number, Ent>()
-  /** dernier coup d'œil dans la base ennemie */
+  /** adversaire visé, choisi par l'armée ; -1 = aucun */
+  rival = -1
+  /** dernier coup d'œil dans sa base */
   looked = -Infinity
 
   constructor(world: World, me: number) {
@@ -45,14 +47,14 @@ export class Scout {
   update() {
     for (const [id, e] of this.seen) if (e.dead) this.seen.delete(id)
     for (const e of this.world.ents.values())
-      if (e.owner >= 0 && e.owner !== this.me && (e.def.range || e.def.trains.length) && this.world.isSeen(e, this.me)) {
+      if (e.owner >= 0 && !this.world.allied(e.owner, this.me) && (e.def.range || e.def.trains.length) && this.world.isSeen(e, this.me)) {
         this.seen.set(e.id, e)
-        if (e.def.trains.length) this.looked = this.world.tick
+        if (e.def.trains.length && e.owner === this.rival) this.looked = this.world.tick
       }
   }
 
-  /** Forces mobiles connues. */
-  army() { return [...this.seen.values()].filter(e => e.def.kind !== 'building') }
+  /** Forces mobiles connues d'un adversaire. */
+  army(player = this.rival) { return [...this.seen.values()].filter(e => e.owner === player && e.def.kind !== 'building') }
   /** Tourelles connues près d'un point. */
   turrets(at: { x: number; y: number }, range: number) { return [...this.seen.values()].filter(e => e.def.kind === 'building' && e.def.range && Math.hypot(e.x - at.x, e.y - at.y) < range) }
 

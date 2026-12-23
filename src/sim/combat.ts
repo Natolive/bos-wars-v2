@@ -14,7 +14,7 @@ function acquire(world: World, e: Ent): Ent | undefined {
   const reach = Math.max(e.def.range, e.def.kind === 'building' ? 0 : 6) // ReactionRange = 6
   let best: Ent | undefined, bs = Infinity
   const consider = (g: Ent, bonus: number) => {
-    if (g.owner < 0 || g.owner === e.owner || !canHit(e.def, g)) return
+    if (g.owner < 0 || world.allied(g.owner, e.owner) || !canHit(e.def, g)) return
     const d = world.between(e, g)
     if (d > reach || !world.isSeen(g, e.owner)) return
     // À distance égale : ce que l'arme entame vraiment, ce qui est déjà à portée, ce qui est presque mort.
@@ -74,7 +74,7 @@ export function updateShots(world: World) {
     for (const g of world.near(s.x, s.y, 1.5)) if (hypot(g.x - s.x, g.y - s.y) < 0.8) hits.add(g)
     const b = world.get(world.occ[world.cell(s.x, s.y)]); if (b) hits.add(b)
     // Contrairement à l'original, pas de tir ami.
-    for (const g of hits) if (g.owner >= 0 && g.owner !== s.src.owner && canHit(s.src.def, g)) hit(world, s.src, g)
+    for (const g of hits) if (g.owner >= 0 && !world.allied(g.owner, s.src.owner) && canHit(s.src.def, g)) hit(world, s.src, g)
     return false
   })
 }
@@ -98,7 +98,7 @@ function hit(world: World, src: Ent, g: Ent) {
   if (g.dead) return
   g.hp -= damage(world, src.def, g.def); g.lastHit = world.tick
   world.events.push({ t: 'hurt', e: g })
-  if (!src.dead) for (const ally of world.near(g.x, g.y, HELP_RANGE)) if (ally !== g && ally.owner === g.owner) respond(world, ally, src)
+  if (!src.dead) for (const ally of world.near(g.x, g.y, HELP_RANGE)) if (ally !== g && world.allied(ally.owner, g.owner)) respond(world, ally, src)
   if (g.hp <= 0) return world.kill(g, src)
   if (src.dead || g.def.kind === 'building' || g.orders.length) return
   if (canHit(g.def, src)) respond(world, g, src)

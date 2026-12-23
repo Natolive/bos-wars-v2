@@ -1,4 +1,4 @@
-// Cartes originales, symétriques par rotation de 180° pour un départ équitable.
+// Cartes originales, symétriques par rotation pour un départ équitable : demi-tour à deux joueurs, quart de tour à quatre.
 import { noise, rng, smooth } from '../util/noise.ts'
 import type { MapData } from '../sim/types.ts'
 import { cos, hypot, sin } from '../util/math.ts'
@@ -6,7 +6,9 @@ import { cos, hypot, sin } from '../util/math.ts'
 type P = [x: number, y: number]
 interface Plan {
   title: string; size: number; seed: number
-  /** centre de la base du joueur 0 (l'autre est symétrique) */
+  /** 2 par défaut */
+  players?: 2 | 4
+  /** centre de la base du joueur 0 (les autres sont symétriques) */
   base: P
   /** g, x, w, ou r (pont : praticable mais non constructible) pour une case, avant ouverture des routes */
   paint: (x: number, y: number, n: number) => 'g' | 'x' | 'w' | 'r'
@@ -24,44 +26,51 @@ function segment(x: number, y: number, [ax, ay]: P, [bx, by]: P) {
 
 export function buildMap(p: Plan): MapData {
   const S = p.size, r = rng(p.seed), tiles: string[] = Array(S * S), road = new Uint8Array(S * S)
-  const mirror = ([x, y]: P): P => [S - 1 - x, S - 1 - y]
+  const n = p.players ?? 2
+  /** Coin haut-gauche d'un carré de `size` cases après `k` tours de symétrie. */
+  const turn = ([x, y]: P, k: number, size = 1): P => {
+    const X = S - x - size, Y = S - y - size
+    return n === 2 ? (k ? [X, Y] : [x, y]) : ([[x, y], [Y, x], [X, Y], [y, X]] as P[])[k]
+  }
+  const turns = Array.from({ length: n }, (_, k) => k)
   const open = [...p.spots, ...p.weak]
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const i = y * S + x, j = S * S - 1 - i
-    if (j < i) break
+    const i = y * S + x, orbit = turns.map(k => turn([x, y], k)), cells = orbit.map(([a, b]) => b * S + a)
+    if (cells.some(j => j < i)) continue
     let t: string = p.paint(x, y, noise(x * 0.16 + p.seed, y * 0.16) * 0.65 + noise(x * 0.4, y * 0.4 + p.seed) * 0.35)
-    const clear = (q: P, d: number) => hypot(x - q[0], y - q[1]) < d || hypot(S - 1 - x - q[0], S - 1 - y - q[1]) < d
+    const clear = (q: P, d: number) => orbit.some(([a, b]) => hypot(a - q[0], b - q[1]) < d)
     let onRoad = false
     for (const [w, ...pts] of p.roads) for (let k = 1; k < pts.length; k++)
-      if (Math.min(segment(x, y, pts[k - 1], pts[k]), segment(S - 1 - x, S - 1 - y, pts[k - 1], pts[k])) < w) onRoad = true
+      if (orbit.some(([a, b]) => segment(a, b, pts[k - 1], pts[k]) < w)) onRoad = true
     if (onRoad || clear(p.base, 14) || open.some(s => clear(s, 3.6))) t = 'g'
-    if (onRoad || clear(p.base, 14)) road[i] = road[j] = 1
-    tiles[i] = tiles[j] = t
+    if (onRoad || clear(p.base, 14)) for (const j of cells) road[j] = 1
+    for (const j of cells) tiles[j] = t
   }
   const units: MapData['units'] = [], used = new Uint8Array(S * S)
   const both = (type: string, x: number, y: number, size: number) => {
-    const mx = S - x - size, my = S - y - size
-    for (let b = 0; b < size; b++) for (let a = 0; a < size; a++) for (const q of [(y + b) * S + x + a, (my + b) * S + mx + a]) if (used[q] || tiles[q] !== 'g') return
-    if (Math.abs(mx - x) < size && Math.abs(my - y) < size) return
-    for (let b = 0; b < size; b++) for (let a = 0; a < size; a++) { used[(y + b) * S + x + a] = 1; used[(my + b) * S + mx + a] = 1 }
-    units.push([type, -1, x, y], [type, -1, mx, my])
+    const copies = turns.map(k => turn([x, y], k, size)), cells: number[] = []
+    for (const [cx, cy] of copies) for (let b = 0; b < size; b++) for (let a = 0; a < size; a++) cells.push((cy + b) * S + cx + a)
+    if (cells.some(q => used[q] || tiles[q] !== 'g') || copies.some(([cx, cy], k) => k && Math.abs(cx - x) < size && Math.abs(cy - y) < size)) return
+    for (const q of cells) used[q] = 1
+    for (const [cx, cy] of copies) units.push([type, -1, cx, cy])
   }
-  for (const [pl, [bx, by]] of [p.base, mirror(p.base)].entries()) {
-    const vx = Math.round(bx) - 3, vy = Math.round(by) - 3
+  const corner: P = [Math.round(p.base[0]) - 3, Math.round(p.base[1]) - 3]
+  for (const pl of turns) {
+    const [bx, by] = turn(p.base, pl), [vx, vy] = n === 4 ? turn(corner, pl, 6) : [Math.round(bx) - 3, Math.round(by) - 3]
     units.push(['vault', pl, vx, vy])
     for (let b = -1; b < 9; b++) for (let a = -1; a < 9; a++) used[(vy + b) * S + vx + a] = 1
-    for (let k = 0; k < 4; k++) units.push(['engineer', pl, vx + 1 + k, pl ? vy - 2 : vy + 7])
+    for (let k = 0; k < 4; k++) units.push(['engineer', pl, ...(n === 4 ? turn([corner[0] + 1 + k, corner[1] + 7], pl) : [vx + 1 + k, pl ? vy - 2 : vy + 7] as P)])
   }
   for (const [x, y] of p.spots) both('hotspot', x, y, 2)
   for (const [x, y] of p.weak) both('weakhotspot', x, y, 2)
   for (const [x, y] of p.rocks) for (let k = 0; k < 5; k++) both(`rock-${1 + Math.floor(r() * 5)}`, Math.round(x + (r() - 0.5) * 5), Math.round(y + (r() - 0.5) * 5), 1)
-  for (let y = 1; y < S / 2; y++) for (let x = 1; x < S - 1; x++) {
-    const near = open.some(s => hypot(x - s[0] - 0.5, y - s[1] - 0.5) < 3.5 || hypot(S - 1 - x - s[0] - 0.5, S - 1 - y - s[1] - 0.5) < 3.5)
+  for (let y = 1; y < S / 2; y++) for (let x = 1; x < (n === 4 ? S / 2 : S - 1); x++) {
+    const near = open.some(s => turns.some(k => { const [a, b] = turn([x, y], k); return hypot(a - s[0] - 0.5, b - s[1] - 0.5) < 3.5 }))
     if (!road[y * S + x] && !near && noise(x * 0.19 + 40, y * 0.19 + p.seed) > 1 - p.forest && r() < 0.5) both('tree', x, y, 1)
   }
   // Quelques arbres en lisière de base : première source d'énergie.
   for (let k = 0; k < 9; k++) { const a = Math.PI * (0.75 + k * 0.085); both('tree', Math.round(p.base[0] + cos(a) * 11.5), Math.round(p.base[1] + sin(a) * 11.5), 1) }
-  return { title: p.title, w: S, h: S, tiles: tiles.join(''), units, stored: [[6000, 2000], [6000, 2000]] }
+  return { title: p.title, w: S, h: S, tiles: tiles.join(''), units, stored: turns.map(() => [6000, 2000]) }
 }
 
 const PLANS: Record<string, Plan & { blurb: string }> = {
@@ -106,6 +115,36 @@ const PLANS: Record<string, Plan & { blurb: string }> = {
     },
     roads: [[5, [18, 24], [40, 42], [51.5, 51.5]], [3.4, [18, 24], [50, 12], [90, 14], [90, 50]], [3.4, [18, 24], [14, 56], [36, 62], [51, 51]]],
     spots: [[8, 20], [14, 34], [28, 16], [50, 11], [13, 58], [90, 12]], weak: [[42, 38], [60, 36], [30, 60]], rocks: [[30, 32], [40, 20], [10, 46]],
+  },
+  vents: {
+    title: 'Les Quatre Vents', blurb: 'Quatre bases, un lac au centre. Surveillez vos deux voisins.', size: 120, seed: 77, players: 4, base: [19, 19], forest: 0.38,
+    paint: (x, y, n) => {
+      const e = Math.min(x, y, 119 - x, 119 - y); if (e < 3.4 * n + 0.6) return 'x'
+      return hypot(x - 59.5, y - 59.5) < 9 + n * 4 ? 'w' : n > 0.72 ? 'x' : 'g'
+    },
+    roads: [[4.5, [19, 19], [42, 44]], [3.4, [19, 19], [60, 15], [100, 19]], [3.4, [42, 44], [59.5, 40], [75, 42]]],
+    spots: [[8, 24], [24, 8], [30, 28], [59, 11], [44, 40], [9, 9]], weak: [[40, 13], [80, 20], [52, 32]], rocks: [[34, 18], [18, 36], [50, 24]],
+  },
+  cendres: {
+    title: 'Croix de cendres', blurb: 'Quatre plateaux séparés par la lave : trois passages chacun, dont la place centrale.', size: 112, seed: 164, players: 4, base: [18, 18], forest: 0.14,
+    paint: (x, y, n) => {
+      const c = hypot(x - 55.5, y - 55.5), arm = Math.min(Math.abs(x - 55.5), Math.abs(y - 55.5)); if (c < 11) return 'g'
+      if (arm < 3.4 + n * 4) return 'w'
+      const e = Math.min(x, y, 111 - x, 111 - y); if (e < 3.2 * n + 0.6) return 'x'
+      return n > 0.74 ? 'x' : 'g'
+    },
+    roads: [[3.8, [18, 18], [40, 40], [55.5, 55.5]], [3.4, [18, 18], [55, 24], [93, 18]]],
+    spots: [[7, 22], [22, 7], [28, 27], [44, 18], [18, 44], [49, 50]], weak: [[36, 9], [33, 43], [43, 32]], rocks: [[34, 18], [14, 34], [30, 38]],
+  },
+  banquise: {
+    title: 'Banquise', blurb: 'Des crêtes isolent chaque camp ; les coins, très riches, se disputent à deux.', size: 128, seed: 305, players: 4, base: [18, 63], forest: 0.3,
+    paint: (x, y, n) => {
+      const c = hypot(x - 63.5, y - 63.5), diagonal = Math.min(Math.abs(x - y), Math.abs(x + y - 127)); if (diagonal < 2 + n * 6 && c > 26 && c < 58) return 'x'
+      const e = Math.min(x, y, 127 - x, 127 - y); if (e < 3.4 * n + 0.6) return 'x'
+      return n > 0.71 ? 'x' : n < 0.19 ? 'w' : 'g'
+    },
+    roads: [[4.5, [18, 63], [44, 63], [63.5, 63.5]], [3.6, [18, 63], [14, 34], [17, 17], [34, 14], [64, 18]]],
+    spots: [[7, 57], [7, 69], [29, 58], [12, 12], [22, 13], [12, 23], [45, 58]], weak: [[31, 72], [17, 42], [56, 50]], rocks: [[28, 48], [24, 78], [40, 70]],
   },
   pont: {
     title: 'Le Grand Pont', blurb: 'Deux vastes territoires très riches, un seul pont. Par les airs, tout est permis.', size: 120, seed: 211, base: [20, 28], forest: 0.4,

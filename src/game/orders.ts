@@ -8,7 +8,7 @@ import { MAX_QUEUE, overlapsPlan, plannedBuilds } from '../sim/orders.ts'
 import { isHotspot, type Ent, type Order } from '../sim/types.ts'
 import { say } from '../ui/log.ts'
 import { mine, mobile } from './selection.ts'
-import { camera, ENEMY, game, ME, overlay, selection } from './state.ts'
+import { camera, game, isFoe, ME, overlay, selection } from './state.ts'
 
 /** Distance d'aimantation d'une pompe au point chaud le plus proche. */
 const SNAP = 2.2
@@ -37,13 +37,14 @@ export function commandAt(x: number, y: number, target: Ent | undefined, queued:
 /** Ordre qu'appelle la cible, et les unités capables de l'exécuter ; les autres s'y déplacent. */
 function contextOrder(units: Ent[], target: Ent | undefined): { able: Ent[]; order?: Order } {
   if (!target) return { able: [] }
-  if (target.owner === ENEMY) return { able: units.filter(e => canHit(e.def, target)), order: { t: 'attack', id: target.id } }
+  if (isFoe(target.owner)) return { able: units.filter(e => canHit(e.def, target)), order: { t: 'attack', id: target.id } }
   const workers = units.filter(e => e.def.worker)
   if (!workers.length) return { able: [] }
   if (target.owner === ME) {
     const damaged = target.hp < target.def.hp || target.progress >= 0
     return damaged && target.def.kind !== 'infantry' ? { able: workers, order: { t: 'repair', id: target.id } } : { able: [] }
   }
+  if (target.owner >= 0) return { able: [] } // à un allié
   return isHotspot(target.type) ? { able: [] } : { able: workers, order: { t: 'harvest', id: target.id } }
 }
 
@@ -62,7 +63,7 @@ export function enqueue(makers: Ent[], type: string, shift: boolean) {
 }
 
 export function attackAt(x: number, y: number, target: Ent | undefined, queued: boolean) {
-  order(mobile(), target?.owner === ENEMY ? { t: 'attack', id: target.id } : { t: 'amove', x, y }, queued)
+  order(mobile(), target && isFoe(target.owner) ? { t: 'attack', id: target.id } : { t: 'amove', x, y }, queued)
   overlay.ping(x, y, ORDER_COLOR.amove)
   overlay.flashOrders()
   if (!queued) game.attacking = false

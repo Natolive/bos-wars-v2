@@ -4,9 +4,10 @@ import type { Client } from '../net/client.ts'
 import { Renderer } from '../render/renderer.ts'
 import type { Sim } from '../sim/sim.ts'
 
-export { ENEMY, ME, playAs } from '../render/side.ts'
+export { isFoe, ME, playAs, team } from '../render/side.ts'
 
-export interface MatchConfig { map: string; difficulty: number }
+/** `bots[i]` tient la base i + 1 ; null la laisse vide. Le joueur est toujours dans l'équipe 0. */
+export interface MatchConfig { map: string; bots: ({ level: number; team: number } | null)[] }
 
 export const renderer = new Renderer()
 export const { camera, overlay } = renderer
@@ -18,7 +19,7 @@ export const game = {
   /** liaison avec l'adversaire, en ligne seulement */
   net: null as Client | null,
   mode: 'menu' as 'menu' | 'game',
-  config: { map: 'delta', difficulty: 3 } as MatchConfig,
+  config: { map: 'delta', bots: [{ level: 3, team: 1 }] } as MatchConfig,
   paused: false,
   over: false,
   /** ×1 est la cadence d'origine */

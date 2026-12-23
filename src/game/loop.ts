@@ -9,7 +9,7 @@ import { drawMinimap } from '../ui/minimap.ts'
 import { react } from './feedback.ts'
 import { advance, startDemo } from './match.ts'
 import { updateGhost } from './orders.ts'
-import { camera, game, renderer } from './state.ts'
+import { camera, game, ME, renderer } from './state.ts'
 
 const UI_INTERVAL = 100
 /** En ligne : cycles d'avance tolérés avant d'accélérer, et temps de calcul maximal par image pour rattraper. */
@@ -41,7 +41,8 @@ function frame(now: number) {
     updateHud()
     drawMinimap()
     const forfeit = !!game.net?.foeLeft && !game.net.turns.length && game.sim.winner < 0
-    if ((game.sim.winner >= 0 || forfeit) && !game.over) showResult(forfeit)
+    const { players, winner } = game.sim, beaten = players.every(p => p.out || p.team !== players[ME].team)
+    if ((winner >= 0 || beaten || forfeit) && !game.over) showResult(forfeit)
   }
   requestAnimationFrame(frame)
 }

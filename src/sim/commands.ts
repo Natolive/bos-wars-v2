@@ -62,7 +62,7 @@ function checkOrder(sim: Sim, player: number, o: Order | undefined): Order | und
     case 'attack': case 'repair': case 'harvest': {
       const owner = sim.get(o.id)?.owner
       if (owner === undefined) return
-      const allowed = o.t === 'attack' ? owner >= 0 && owner !== player : owner === player || (o.t === 'harvest' && owner < 0)
+      const allowed = o.t === 'attack' ? owner >= 0 && !sim.allied(owner, player) : owner === player || (o.t === 'harvest' && owner < 0)
       return allowed ? { t: o.t, id: o.id } : undefined
     }
   }

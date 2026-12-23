@@ -1,8 +1,9 @@
 // Sons et messages en réaction aux événements de la partie.
 import { blip, play } from '../audio/sound.ts'
 import { HZ, type Ent, type Ev } from '../sim/types.ts'
+import { TEAM_NAME } from '../art/canvas.ts'
 import { say } from '../ui/log.ts'
-import { camera, game, ME } from './state.ts'
+import { camera, game, isFoe, ME, team } from './state.ts'
 
 const ALERT_DELAY = 12 * HZ
 const OFF_SCREEN = 14
@@ -38,6 +39,10 @@ export function react(ev: Ev) {
       return
     case 'built':
       if (ev.e.owner === ME) { blip(660, 0.14); say(`${ev.e.def.name} : construction terminée`) }
+      return
+    case 'out':
+      if (ev.player === ME) say('Votre base est tombée, votre équipe continue.', true)
+      else say(`${isFoe(ev.player) ? 'Ennemi' : 'Allié'} éliminé : ${TEAM_NAME[team(ev.player)]}`, !isFoe(ev.player))
       return
     case 'hurt':
       if (ev.e.owner === ME) warn(ev.e)

@@ -37,6 +37,12 @@ const MAX_WAVE = 180000
 /** Une armée battue attend au moins ce délai avant de repartir. */
 const LICK_WOUNDS = 40 * HZ
 
+/** Choix du rival : délai entre deux remises en question, mémoire d'une attaque subie, et poids en cases. */
+const REVIEW = 60 * HZ
+const GRUDGE = 120 * HZ
+const REVENGE = 25
+const WARY = 1 / 3000
+
 /** Un groupe en campagne : l'assaut principal ou un raid. */
 interface Squad { ids: Set<number>; waitingSince: number; raid: boolean }
 const squadOf = (units: Ent[], raid: boolean): Squad => ({ ids: new Set(units.map(e => e.id)), waitingSince: 0, raid })
@@ -53,7 +59,10 @@ export class Army {
   private spy = 0
   private spyAt = 0
   /** trajet de notre base à la sienne */
-  private road: { from: number; points: Point[] } = { from: 0, points: [] }
+  private road: { from: number; to: number; points: Point[] } = { from: 0, to: 0, points: [] }
+  private reviewAt = 0
+  /** dernière attaque reçue de chaque joueur */
+  private struck: number[] = []
   /** ennemis armés près de nos bâtiments, à la dernière mise à jour */
   threats: Ent[] = []
   /** tout ce qui reste à l'ennemi est hors d'atteinte à pied */
@@ -64,11 +73,14 @@ export class Army {
   }
 
   update(mine: Ent[], home: Ent | undefined) {
-    const foes = [...this.sim.ents.values()].filter(e => e.owner >= 0 && e.owner !== this.me)
-    const visible = foes.filter(e => e.def.range && this.sim.isSeen(e, this.me))
+    const all = [...this.sim.ents.values()].filter(e => e.owner >= 0 && !this.sim.allied(e.owner, this.me))
+    const visible = all.filter(e => e.def.range && this.sim.isSeen(e, this.me))
     const units = mine.filter(e => e.def.range && e.def.kind !== 'building'), buildings = mine.filter(e => e.def.kind === 'building')
     this.threats = visible.filter(f => buildings.some(b => this.sim.dist(f.x, f.y, b) < ALARM))
+    for (const t of this.threats) this.struck[t.owner] = this.sim.tick
+    this.pickRival(all, home)
     if (!units.length) return
+    const foes = all.filter(e => e.owner === this.scout.rival) // les autres sont repoussés, pas pourchassés
     this.explore(units, foes, home)
     const members = (s: Squad) => units.filter(e => s.ids.has(e.id))
     const reserve = () => units.filter(e => !this.main.ids.has(e.id) && !this.raid.ids.has(e.id) && e.id !== this.spy)
@@ -80,7 +92,7 @@ export class Army {
       if (main.length && odds([...reserve(), ...turrets], this.threats) < 1.2 && !this.arrived(main, foes, post)) this.main.ids.clear()
       if (odds([...reserve(), ...turrets], this.threats) < 1) this.raid.ids.clear()
       this.defend(reserve(), turrets, home ?? post, post)
-    } else {
+    } else if (!this.assist(reserve(), visible)) {
       const here = reserve()
       this.gather(here, post)
       if (this.ready(here, members(this.main), foes, post)) for (const e of here) this.main.ids.add(e.id)
@@ -96,6 +108,36 @@ export class Army {
       if (reachable.length) this.advance(s, group, reachable, visible, post)
       else if (ground.length < group.length) this.advance(s, group.filter(e => e.def.kind === 'air'), foes, visible, post)
     }
+  }
+
+  /** À plusieurs, un seul adversaire à la fois : proche, peu défendu, ou qui vient de nous attaquer. */
+  private pickRival(all: Ent[], home: Ent | undefined) {
+    const { sim, scout, me } = this, { players, tick } = sim
+    if (players[scout.rival] && !players[scout.rival].out && (tick < this.reviewAt || this.main.ids.size)) return
+    this.reviewAt = tick + REVIEW
+    // Mesuré depuis toutes les bases de l'équipe : les coéquipiers visent ainsi le même.
+    const ours = [...sim.ents.values()].filter(e => e.type === 'vault' && sim.allied(e.owner, me)), from = ours.length ? ours : home ? [home] : []
+    let best = -1, bs = Infinity
+    players.forEach((p, i) => {
+      const base = all.find(e => e.owner === i && e.type === 'vault') ?? all.find(e => e.owner === i)
+      if (!base) return
+      const far = from.reduce((s, e) => s + gap(e, base), 0) / (from.length || 1)
+      // À égalité, chacun son voisin suivant : tous ne tombent pas sur le même joueur.
+      const score = far + total(scout.army(i)) * WARY + ((i - me + players.length) % players.length) - (tick - (this.struck[i] ?? -Infinity) < GRUDGE ? REVENGE : 0)
+      if (score < bs) { bs = score; best = i }
+    })
+    if (best !== scout.rival) scout.looked = -Infinity
+    scout.rival = best
+  }
+
+  /** Un allié attaqué reçoit la réserve, si elle suffit. */
+  private assist(reserve: Ent[], visible: Ent[]) {
+    const { sim, me } = this, bases = [...sim.ents.values()].filter(e => e.owner !== me && e.def.kind === 'building' && sim.allied(e.owner, me))
+    const danger = visible.filter(f => f.def.kind !== 'building' && bases.some(b => sim.dist(f.x, f.y, b) < ALARM))
+    if (!danger.length || !reserve.length || odds(reserve, danger) < 0.8) return false
+    const lead = this.leader(reserve)
+    this.steer(reserve, danger.reduce((a, b) => (gap(b, lead) < gap(a, lead) ? b : a)))
+    return true
   }
 
   /** Un soldat bon marché va voir ce que l'ennemi construit : tout le reste en dépend. */
@@ -242,7 +284,7 @@ export class Army {
     if (!home) return
     const door = { x: home.x, y: home.ty + home.def.size[1] + 0.5 }, foe = foes.find(e => e.type === 'vault') ?? foes[0]
     if (!foe) return door
-    if (this.road.from !== home.id) this.road = { from: home.id, points: this.route(door, foe, false) }
+    if (this.road.from !== home.id || this.road.to !== foe.owner) this.road = { from: home.id, to: foe.owner, points: this.route(door, foe, false) }
     const known = this.scout.army(), strong = reserve.length >= 6 && total(reserve) > this.wave * 0.35 && (!known.length || odds(reserve, known) > 0.9)
     return along(this.road.points, strong ? Math.max(FRONT, length(this.road.points) * FORWARD) : FRONT)
   }

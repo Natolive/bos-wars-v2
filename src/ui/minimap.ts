@@ -1,8 +1,9 @@
 // Mini-carte, et vignettes des cartes dans le menu.
 import { BIOMES } from '../art/biomes.ts'
+import { TEAM } from '../art/canvas.ts'
 import { CATALOG } from '../data/catalog.ts'
 import { attackAt, commandAt } from '../game/orders.ts'
-import { camera, ENEMY, game, ME, selection } from '../game/state.ts'
+import { camera, game, ME, selection, team } from '../game/state.ts'
 import { HZ, isHotspot } from '../sim/types.ts'
 import { isKnown } from '../sim/vision.ts'
 import { noise } from '../util/noise.ts'
@@ -10,7 +11,7 @@ import { $ } from './dom.ts'
 
 /** Pixels par case. */
 const S = 4
-const COLOR = { me: '#4cc6ff', enemy: '#ff5436', selected: '#fff', hotspot: '#ffb14a', rock: '#a08a7a', hidden: '#070b10', fog: 'rgba(5,9,15,.45)' }
+const COLOR = { alert: '#ff5436', selected: '#fff', hotspot: '#ffb14a', rock: '#a08a7a', hidden: '#070b10', fog: 'rgba(5,9,15,.45)' }
 
 const canvas = $<HTMLCanvasElement>('#mini')
 const base = document.createElement('canvas')
@@ -34,8 +35,8 @@ function pointAt(e: PointerEvent) {
   return { x: clamp((e.clientX - r.left - (r.width - w * k) / 2) / k, w), y: clamp((e.clientY - r.top - (r.height - h * k) / 2) / k, h) }
 }
 
-/** Dessine le terrain ; `spots` ajoute les bases et les points chauds. */
-export function paintMap(target: HTMLCanvasElement, id: string, s: number, spots = false) {
+/** Dessine le terrain ; `bases` ajoute les points chauds et la couleur de chaque base, null si elle reste vide. */
+export function paintMap(target: HTMLCanvasElement, id: string, s: number, bases?: (string | null)[]) {
   const { w, h, tiles, units } = CATALOG[id].data, biome = BIOMES[id]
   target.width = w * s
   target.height = h * s
@@ -50,12 +51,12 @@ export function paintMap(target: HTMLCanvasElement, id: string, s: number, spots
   }
   g.fillStyle = biome.leaf
   for (const [type, , x, y] of units) if (type.startsWith('tree')) g.fillRect(x * s, y * s, s, s)
-  if (!spots) return
+  if (!bases) return
   for (const [type, owner, x, y] of units) {
-    const vault = type === 'vault'
+    const vault = type === 'vault' && !!bases[owner]
     if (!vault && !isHotspot(type)) continue
     const center = vault ? 3 : 1
-    g.fillStyle = vault ? (owner ? '#ff5436' : '#2fb8ff') : COLOR.hotspot
+    g.fillStyle = vault ? bases[owner]! : COLOR.hotspot
     g.beginPath()
     g.arc((x + center) * s, (y + center) * s, (vault ? 3.4 : 1.3) * s, 0, 7)
     g.fill()
@@ -103,7 +104,7 @@ function drawForces(g: CanvasRenderingContext2D) {
   for (const e of sim.ents.values()) {
     if (e.owner < 0) continue
     if (!isKnown(sim, e, ME) && !radars.some(r => Math.hypot(r.x - e.x, r.y - e.y) < r.def.radar)) continue
-    g.fillStyle = selection.has(e.id) ? COLOR.selected : e.owner === ENEMY ? COLOR.enemy : COLOR.me
+    g.fillStyle = selection.has(e.id) ? COLOR.selected : TEAM[team(e.owner)]
     if (e.def.kind === 'building') g.fillRect(e.tx * S, e.ty * S, e.def.size[0] * S, e.def.size[1] * S)
     else g.fillRect(e.x * S - 3, e.y * S - 3, 6, 6)
   }
@@ -113,7 +114,7 @@ function drawForces(g: CanvasRenderingContext2D) {
 function drawAlert(g: CanvasRenderingContext2D) {
   const { alert, sim } = game
   if (!alert || sim.tick - alert.tick >= 6 * HZ || sim.tick % 20 >= 12) return
-  g.strokeStyle = COLOR.enemy
+  g.strokeStyle = COLOR.alert
   g.lineWidth = 4
   g.beginPath()
   g.arc(alert.x * S, alert.y * S, 18, 0, 7)

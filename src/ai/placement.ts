@@ -40,7 +40,8 @@ function searchAround(s: World, me: number, type: string, e: Ent, home: Ent, rad
   const cx = Math.round(home.x - w / 2), cy = Math.round(home.y - h / 2)
   const zone = s.region(...(s.freeNear(e.x | 0, e.y | 0) ?? [0, 0]))
   // Les tourelles se placent côté ennemi.
-  const foe = range ? [...s.ents.values()].find(o => o.owner === 1 - me && o.type === 'vault') : undefined
+  const foe = range ? [...s.ents.values()].filter(o => o.owner >= 0 && !s.allied(o.owner, me) && o.type === 'vault')
+    .sort((a, b) => Math.hypot(a.x - home.x, a.y - home.y) - Math.hypot(b.x - home.x, b.y - home.y))[0] : undefined
   const crowdedBy = (x: number, y: number) => {
     for (let j = Math.max(0, y - margin); j < Math.min(s.h, y + h + margin); j++) for (let i = Math.max(0, x - margin); i < Math.min(s.w, x + w + margin); i++) {
       const o = s.occ[j * s.w + i]
