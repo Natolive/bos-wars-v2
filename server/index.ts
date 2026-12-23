@@ -6,7 +6,7 @@ import { attachRooms } from './rooms.ts'
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.wav': 'audio/wav',
-  '.woff2': 'font/woff2', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png',
+  '.woff2': 'font/woff2', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8',
 }
 const dir = process.env.STATIC_DIR ?? 'dist'
 // Tout est lu au démarrage (environ 1 Mo) : aucune adresse demandée ne touche au disque.

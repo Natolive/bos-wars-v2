@@ -42,6 +42,11 @@ Chaque push sur `main` compile, teste, puis déploie sur https://boswars.natoliv
 La CI envoie l'image par SSH à `/srv/boswars/deploy.sh` (copie dans `deploy/`) ; le Caddy du serveur ajoute le HTTPS.
 Revenir à l'une des trois dernières versions, sur le serveur : `/srv/boswars/deploy.sh <sha>`.
 
+## Versions
+
+Les versions sont les [releases GitHub](https://github.com/Natolive/bos-wars-v2/releases), et le jeu les affiche sur l'écran d'accueil (seules les lignes en `- ` sont reprises).
+Pour en publier une : `npm version <x.y.z> --no-git-tag-version`, commit et push, puis, une fois le site à jour, `gh release create v<x.y.z> --notes "- …"`.
+
 ## Écarts avec l'original
 
 - Vitesse réglable de ×1 (cadence d’origine) à ×3, ×2 par défaut.
@@ -54,4 +59,5 @@ Revenir à l'une des trois dernières versions, sur le serveur : `/srv/boswars/d
 ## Licence
 
 GPL v2 ou ultérieure, comme Bos Wars, © 2004-2023 Tina Petersen Jensen, François Beerten et al.
-Règles, IA, cartes classiques et bruitages en sont dérivés.
+Règles, cartes classiques et bruitages en sont dérivés ; le reste est modifié ou réécrit depuis le 22 décembre 2026.
+Licences des composants distribués avec le jeu : [`public/credits.txt`](public/credits.txt).
