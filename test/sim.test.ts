@@ -2,7 +2,6 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { AI } from '../src/ai/ai.ts'
-import type { Strategy } from '../src/ai/scripts.ts'
 import { MAPS } from '../src/data/maps.ts'
 import { DEFS } from '../src/data/units.ts'
 import { canHit, damage } from '../src/sim/combat.ts'
@@ -128,18 +127,40 @@ test('bâtiments prévus : listés une fois, réservent leur place, annulables u
   assert.ok(s.owned(0).some(e => e.type === 'powerplant'))
 })
 
-for (const [id, a, b] of [['battlefield', 'default', 'rush'], ['river', 'rush', 'tankrush'], ['delta', 'default', 'rush'], ['mesa', 'default', 'default'], ['caldera', 'tankrush', 'default'], ['boreal', 'rush', 'default'], ['pont', 'default', 'tankrush']] as [string, Strategy, Strategy][])
-  test(`partie IA ${a} contre ${b} sur ${id}`, () => {
-    const s = new Sim(maps[id], 7), ais = [new AI(s, 0, a, 1), new AI(s, 1, b, 1)]
+for (const id of Object.keys(maps))
+  test(`partie IA contre IA sur ${id}`, () => {
+    const s = new Sim(maps[id], 7), ais = [new AI(s, 0, 1), new AI(s, 1, 1)]
     const t0 = performance.now(); let worst = 0, made = ''
     while (s.winner < 0 && s.tick < 40 * 60 * HZ) {
       const t = performance.now(); s.step(); ais.forEach(x => x.update()); worst = Math.max(worst, performance.now() - t); s.events.length = 0
       if (s.tick % (300 * HZ) === 0) made += `\n  ${s.tick / HZ / 60} min ` + [0, 1].map(p => {
         const c: Record<string, number> = {}; for (const e of s.owned(p)) c[e.type] = (c[e.type] ?? 0) + 1
-        return `J${p}[${ais[p].pos}] ${JSON.stringify(c)} k${s.players[p].kills} +${s.players[p].prod.map(Math.round)}`
+        return `J${p} ${JSON.stringify(c)} k${s.players[p].kills} +${s.players[p].prod.map(Math.round)}`
       }).join(' | ')
     }
     console.log(`${id}: gagnant ${s.winner} à ${(s.tick / HZ / 60).toFixed(1)} min, ${((performance.now() - t0) / s.tick).toFixed(3)} ms/cycle, pire ${worst.toFixed(1)} ms${made}`)
     for (const e of s.ents.values()) assert.ok(Number.isFinite(e.x + e.y + e.hp), e.type)
     assert.ok(s.players[0].kills + s.players[1].kills > 5, 'les IA doivent se battre')
   })
+
+/** Joue jusqu'à la victoire ou `minutes`, puis compare la valeur de ce que chacun possède. */
+function winner(map: string, levels: [number, number], minutes: number) {
+  const s = new Sim(maps[map], 7), ais = [0, 1].map(p => new AI(s, p, levels[p]))
+  while (s.winner < 0 && s.tick < minutes * 60 * HZ) { s.step(); ais.forEach(x => x.update()); s.events.length = 0 }
+  const value = (p: number) => s.owned(p).reduce((n, e) => n + e.def.cost[0] + e.def.cost[1], 0)
+  return s.winner >= 0 ? s.winner : +(value(1) > value(0))
+}
+
+for (const [strong, weak] of [[1, 3], [3, 5]]) test(`niveaux : ${strong} l'emporte sur ${weak} dans la plupart des parties`, () => {
+  const games = ['delta', 'boreal', 'mesa', 'caldera'].flatMap(map => [0, 1].map(side => [map, side] as const))
+  const wins = games.filter(([map, side]) => winner(map, side ? [weak, strong] : [strong, weak], 15) === side)
+  assert.ok(wins.length >= 6, `victoires : ${wins.join(' ; ')}`)
+})
+
+test('IA : tient le terrain avec des pompes et des tourelles loin de sa base', () => {
+  const s = new Sim(maps.boreal, 7), ai = new AI(s, 0, 1)
+  while (s.tick < 10 * 60 * HZ) { s.step(); ai.update(); s.events.length = 0 }
+  const home = s.owned(0).find(e => e.type === 'vault')!, far = s.owned(0).filter(e => e.progress < 0 && Math.hypot(e.x - home.x, e.y - home.y) > 14)
+  assert.ok(far.filter(e => e.type === 'magmapump').length >= 3, 'pompes avancées')
+  assert.ok(far.filter(e => e.def.range && e.def.kind === 'building').length >= 2, 'avant-postes')
+})

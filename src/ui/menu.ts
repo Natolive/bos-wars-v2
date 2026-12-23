@@ -1,8 +1,8 @@
-// Écran d'accueil : choix de la carte, de l'adversaire et de la vitesse.
+// Écran d'accueil : choix de la carte, de la difficulté et de la vitesse.
 import { unlock } from '../audio/sound.ts'
 import { CATALOG } from '../data/catalog.ts'
 import { startMatch } from '../game/match.ts'
-import { game, type MatchConfig } from '../game/state.ts'
+import { game } from '../game/state.ts'
 import { $, el } from './dom.ts'
 import { setupLobby } from './lobby.ts'
 import { paintMap } from './minimap.ts'
@@ -21,7 +21,6 @@ export function setupMenu() {
     $('#maps').append(card)
   }
   $('#maps').after(blurb)
-  choices('#strategy', 'strategy', [['default', 'Équilibré'], ['rush', 'Rush'], ['tankrush', 'Blindés'], ['random', 'Surprise']], config.strategy)
   choices('#difficulty', 'difficulty', [['5', 'Facile'], ['3', 'Normal'], ['1', 'Difficile']], String(config.difficulty))
   choices('#speeds', 'speed', SPEEDS.map(s => [String(s), speedLabel(s)]), '')
   restoreSpeed()
@@ -35,6 +34,6 @@ export function setupMenu() {
     e.preventDefault()
     void unlock()
     setSpeed(Number(read('speed')))
-    startMatch({ map: read('map'), strategy: read('strategy') as MatchConfig['strategy'], difficulty: Number(read('difficulty')) })
+    startMatch({ map: read('map'), difficulty: Number(read('difficulty')) })
   }
 }

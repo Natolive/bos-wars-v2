@@ -17,7 +17,7 @@ npm run build    # version statique dans dist/
 |---|---|---|
 | `src/data/` | Unités, bâtiments et cartes ; `classic-maps.json` est produit par `npm run maps -- <sources 2.8>` | rien |
 | `src/sim/` | Règles du jeu à 30 cycles/s, sans DOM. `world.ts` porte l'état, `sim.ts` enchaîne les systèmes (économie, comportement, combat, déplacement, vision) | `data` |
-| `src/ai/` | Adversaire : plans `default`, `rush`, `tankrush`, production, placement, repérage de l'ennemi (`scout.ts`), conduite des assauts (`assault.ts`) | `sim`, `data` |
+| `src/ai/` | Adversaire : économie, chantiers et production (`ai.ts`), 3 niveaux (`levels.ts`), placement, lecture de l'ennemi et choix des unités (`scout.ts`), éclaireurs, défense, assauts et raids (`army.ts`). `matchups.ts` est produit par `node tools/matchups.ts` | `sim`, `data` |
 | `src/net/` | Protocole en ligne et liaison avec le serveur | rien |
 | `server/` | Salons à deux joueurs (`rooms.ts`), et serveur de production (`index.ts`) | `src/net` |
 | `src/art/` | Tous les graphismes, dessinés en code ; `worksite.ts` pour les grues, charpentes et bras | `data` |
@@ -48,7 +48,7 @@ Revenir à l'une des trois dernières versions, sur le serveur : `/srv/boswars/d
 - Déplacement fluide au lieu de case par case, et pas de tir ami.
 - On perd quand il ne reste ni bâtiment ni ingénieur (et non la dernière unité).
 - Minimum de 2000 énergie et 1000 magma au départ, car certaines cartes commencent à zéro.
-- L'IA construit des centrales et des pompes en plus de son script quand elle manque de ressources.
+- L'IA ne suit plus les scripts d'origine : elle adapte son économie, ses unités et ses attaques. Elle ne triche pas sur les ressources, mais connaît les points chauds et les bâtiments adverses.
 - Absents pour l'instant : marine, silo nucléaire, transport de troupes, campagnes, sauvegarde.
 
 ## Licence

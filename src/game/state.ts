@@ -1,13 +1,12 @@
 // État de la partie côté joueur, partagé par les entrées et l'interface.
 import type { AI } from '../ai/ai.ts'
-import type { Strategy } from '../ai/scripts.ts'
 import type { Client } from '../net/client.ts'
 import { Renderer } from '../render/renderer.ts'
 import type { Sim } from '../sim/sim.ts'
 
 export { ENEMY, ME, playAs } from '../render/side.ts'
 
-export interface MatchConfig { map: string; strategy: Strategy | 'random'; difficulty: number }
+export interface MatchConfig { map: string; difficulty: number }
 
 export const renderer = new Renderer()
 export const { camera, overlay } = renderer
@@ -19,7 +18,7 @@ export const game = {
   /** liaison avec l'adversaire, en ligne seulement */
   net: null as Client | null,
   mode: 'menu' as 'menu' | 'game',
-  config: { map: 'delta', strategy: 'default', difficulty: 3 } as MatchConfig,
+  config: { map: 'delta', difficulty: 3 } as MatchConfig,
   paused: false,
   over: false,
   /** ×1 est la cadence d'origine */

@@ -1,6 +1,5 @@
 // Lancement et avancement d'une partie.
 import { AI } from '../ai/ai.ts'
-import type { Strategy } from '../ai/scripts.ts'
 import { CATALOG } from '../data/catalog.ts'
 import type { Client } from '../net/client.ts'
 import { type Start, TURN_TICKS } from '../net/protocol.ts'
@@ -12,7 +11,6 @@ import { loadMinimap } from '../ui/minimap.ts'
 import { restoreSpeed, setSpeed } from '../ui/speed.ts'
 import { camera, ENEMY, game, ME, playAs, renderer, selection, type MatchConfig } from './state.ts'
 
-const STRATEGIES: Strategy[] = ['default', 'rush', 'tankrush']
 /** Avance de la partie de démonstration, en secondes. */
 const DEMO_HEAD_START = 330
 /** Les deux jeux comparent leur état à cet intervalle, en cycles. */
@@ -40,8 +38,7 @@ function load(map: string, mode: 'menu' | 'game', online?: { net: Client; start:
 export function startMatch(config: MatchConfig) {
   game.config = config
   load(config.map, 'game')
-  const strategy = config.strategy === 'random' ? STRATEGIES[Math.floor(Math.random() * STRATEGIES.length)] : config.strategy
-  game.ais = [new AI(game.sim, ENEMY, strategy, config.difficulty)]
+  game.ais = [new AI(game.sim, ENEMY, config.difficulty)]
   begin()
 }
 
@@ -62,7 +59,7 @@ export const restart = () => startMatch(game.config)
 /** L'écran d'accueil montre une vraie partie entre deux IA, déjà bien engagée. */
 export function startDemo() {
   load('delta', 'menu')
-  game.ais = [new AI(game.sim, ME, 'rush', 1), new AI(game.sim, ENEMY, 'default', 1)]
+  game.ais = [new AI(game.sim, ME, 1), new AI(game.sim, ENEMY, 1)]
   for (let i = 0; i < DEMO_HEAD_START * HZ; i++) advance()
 }
 
