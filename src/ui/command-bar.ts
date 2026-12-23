@@ -1,11 +1,9 @@
 // Boutons de commande de la sélection, et leurs raccourcis.
 import { icon } from '../art/icon.ts'
-import { blip } from '../audio/sound.ts'
 import { BUILDABLE, DEFS } from '../data/units.ts'
-import { cancel, issue } from '../game/orders.ts'
+import { cancel, enqueue, issue } from '../game/orders.ts'
 import { mine } from '../game/selection.ts'
 import { game, selection } from '../game/state.ts'
-import { MAX_QUEUE } from '../sim/orders.ts'
 import { HZ, type Ent } from '../sim/types.ts'
 import { $, el, fmt } from './dom.ts'
 import { say } from './log.ts'
@@ -86,12 +84,7 @@ function unitCommands(units: Ent[]): Command[] {
 function train(type: string, rate: readonly number[]): Command {
   return {
     ...product(type, rate),
-    run: shift => {
-      const makers = mine()
-      if (makers.every(b => b.queue.length >= MAX_QUEUE)) { say('File d’attente pleine.', true); return }
-      issue({ t: 'train', ids: makers.map(b => b.id), type, count: shift ? 5 : 1 })
-      blip(480)
-    },
+    run: shift => enqueue(mine(), type, shift),
   }
 }
 

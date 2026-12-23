@@ -1,6 +1,7 @@
 // Ordres donnés aux unités et files de production.
 import { canHit } from './combat.ts'
 import { clearPath } from './movement.ts'
+import { DEFS } from '../data/units.ts'
 import { type Ent, isStatic, type Order } from './types.ts'
 import type { World } from './world.ts'
 import { cos, hypot, sin } from '../util/math.ts'
@@ -67,6 +68,37 @@ function nearestFirst(es: Ent[], spots: [number, number][]) {
 
 export function stopUnits(world: World, ids: Iterable<number>) {
   for (const i of ids) { const e = world.get(i); if (e) { e.orders = []; e.auto = 0; e.post = null; clearPath(e) } }
+}
+
+/** Bâtiment prévu mais pas commencé, et les ingénieurs qui en ont reçu l'ordre. */
+export interface Plan { type: string; tx: number; ty: number; crew: number[] }
+
+export function plannedBuilds(world: World, owner: number): Plan[] {
+  const plans = new Map<string, Plan>()
+  for (const e of world.ents.values()) if (e.owner === owner) for (const o of e.orders) {
+    if (o.t !== 'build') continue
+    const site = world.get(world.occ[o.ty * world.w + o.tx])
+    if (site && site.owner === owner && site.type === o.type && site.tx === o.tx && site.ty === o.ty) continue // déjà en chantier
+    const key = `${o.type},${o.tx},${o.ty}`, plan = plans.get(key)
+    if (plan) plan.crew.push(e.id)
+    else plans.set(key, { type: o.type, tx: o.tx, ty: o.ty, crew: [e.id] })
+  }
+  return [...plans.values()]
+}
+
+/** L'emprise d'un bâtiment recouvre-t-elle celle d'un bâtiment prévu ? */
+export function overlapsPlan(plans: Plan[], tx: number, ty: number, [w, h]: readonly number[]) {
+  return plans.some(p => { const [pw, ph] = DEFS[p.type].size; return tx < p.tx + pw && p.tx < tx + w && ty < p.ty + ph && p.ty < ty + h })
+}
+
+/** Retire un bâtiment prévu à tous les ingénieurs du joueur, sans toucher à leurs autres ordres. */
+export function cancelPlan(world: World, owner: number, type: string, tx: number, ty: number) {
+  for (const e of world.ents.values()) {
+    if (e.owner !== owner) continue
+    const first = e.orders[0]
+    e.orders = e.orders.filter(o => !(o.t === 'build' && o.type === type && o.tx === tx && o.ty === ty))
+    if (e.orders[0] !== first) clearPath(e)
+  }
 }
 
 export function queueTraining(world: World, id: number, type: string) {

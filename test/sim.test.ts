@@ -6,7 +6,9 @@ import type { Strategy } from '../src/ai/scripts.ts'
 import { MAPS } from '../src/data/maps.ts'
 import { DEFS } from '../src/data/units.ts'
 import { canHit, damage } from '../src/sim/combat.ts'
+import { applyCommand } from '../src/sim/commands.ts'
 import { requested } from '../src/sim/economy.ts'
+import { overlapsPlan, plannedBuilds } from '../src/sim/orders.ts'
 import { Sim } from '../src/sim/sim.ts'
 import { HZ, type MapData } from '../src/sim/types.ts'
 
@@ -110,6 +112,20 @@ test('carte pont : le pont est le seul passage, et personne ne peut le boucher',
   const crosses = (map: MapData) => { const s = new Sim(map), [a, b] = [0, 1].map(p => s.owned(p).find(e => e.type === 'engineer')!); return s.region(a.x | 0, a.y | 0) === s.region(b.x | 0, b.y | 0) }
   assert.equal(crosses(m), true); assert.equal(crosses(cut), false)
   assert.equal(new Sim(m).canPlace('radar', 59, 59), false)
+})
+
+test('bâtiments prévus : listés une fois, réservent leur place, annulables un par un', () => {
+  const s = new Sim(flat([...V, ['engineer', 0, 10, 10], ['engineer', 0, 11, 10], ['engineer', 1, 20, 20]])), [a, b] = s.owned(0).filter(e => e.type === 'engineer'), foe = s.owned(1).find(e => e.type === 'engineer')!
+  const camp = { t: 'build', type: 'camp', tx: 14, ty: 2 } as const, plant = { t: 'build', type: 'powerplant', tx: 2, ty: 14 } as const
+  s.order([a.id, b.id], camp); s.order([a.id], plant, true); s.order([foe.id], camp)
+  const plans = plannedBuilds(s, 0)
+  assert.deepEqual(plans.map(p => [p.type, p.crew.length]), [['camp', 2], ['powerplant', 1]])
+  assert.equal(overlapsPlan(plans, 20, 6, [2, 2]), true); assert.equal(overlapsPlan(plans, 21, 2, [2, 2]), false)
+  applyCommand(s, 0, { ...camp, t: 'cancelBuild' })
+  assert.deepEqual([a.orders, b.orders, foe.orders.length], [[plant], [], 1], 'l’adversaire garde le sien')
+  run(s, 20)
+  assert.deepEqual(plannedBuilds(s, 0), [], 'un chantier commencé n’est plus prévu')
+  assert.ok(s.owned(0).some(e => e.type === 'powerplant'))
 })
 
 for (const [id, a, b] of [['battlefield', 'default', 'rush'], ['river', 'rush', 'tankrush'], ['delta', 'default', 'rush'], ['mesa', 'default', 'default'], ['caldera', 'tankrush', 'default'], ['boreal', 'rush', 'default'], ['pont', 'default', 'tankrush']] as [string, Strategy, Strategy][])

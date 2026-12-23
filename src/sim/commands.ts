@@ -1,6 +1,7 @@
 // Tout ce qu'un joueur peut faire, sous forme de données : appliqué sur-le-champ en solo, transmis en ligne.
 // Une commande peut venir d'un autre navigateur : rien n'est cru sur parole, et ce qui est invalide est ignoré.
 import { BUILDABLE } from '../data/units.ts'
+import { cancelPlan } from './orders.ts'
 import type { Sim } from './sim.ts'
 import type { Ent, Order } from './types.ts'
 
@@ -9,6 +10,7 @@ export type Command =
   | { t: 'stop' | 'destroy'; ids: number[] }
   | { t: 'train'; ids: number[]; type: string; count: number }
   | { t: 'cancelTrain'; id: number; index: number; type: string }
+  | { t: 'cancelBuild'; type: string; tx: number; ty: number }
   | { t: 'rally'; ids: number[]; x: number; y: number }
 
 const MAX_TRAIN = 5
@@ -35,6 +37,7 @@ export function applyCommand(sim: Sim, player: number, command: unknown) {
     }
     // Le type évite d'annuler la suivante si celle-ci vient de sortir.
     case 'cancelTrain': if (mine([c.id])[0]?.queue[c.index] === c.type) sim.cancelTrain(c.id, c.index); return
+    case 'cancelBuild': cancelPlan(sim, player, c.type, c.tx, c.ty); return
     case 'rally': {
       const at = point(sim, c)
       if (at) for (const b of mine(c.ids)) if (b.def.trains.length) b.rally = { ...at }

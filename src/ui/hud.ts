@@ -2,6 +2,7 @@
 import { idleWorkers, selectNextIdle } from '../game/selection.ts'
 import { game, ME, selection } from '../game/state.ts'
 import { HZ } from '../sim/types.ts'
+import { updateActivity } from './activity.ts'
 import { refreshCommands } from './command-bar.ts'
 import { showPause } from './dialogs.ts'
 import { $, duration, fmt } from './dom.ts'
@@ -24,6 +25,7 @@ export function updateHud() {
   const idle = idleWorkers().length
   $('#idle').hidden = !idle
   $('#idle').textContent = `${idle} inactif${idle > 1 ? 's' : ''}`
+  updateActivity()
   updatePanels()
 }
 

@@ -4,6 +4,7 @@ import { DEFS } from '../data/units.ts'
 import { ORDER_COLOR } from '../render/routes.ts'
 import { canHit } from '../sim/combat.ts'
 import { applyCommand, type Command } from '../sim/commands.ts'
+import { MAX_QUEUE, overlapsPlan, plannedBuilds } from '../sim/orders.ts'
 import { isHotspot, type Ent, type Order } from '../sim/types.ts'
 import { say } from '../ui/log.ts'
 import { mine, mobile } from './selection.ts'
@@ -53,6 +54,13 @@ function setRally(x: number, y: number) {
   overlay.ping(x, y, ORDER_COLOR.move)
 }
 
+/** Ajoute une unité à la file de chaque bâtiment, ou cinq avec Maj. */
+export function enqueue(makers: Ent[], type: string, shift: boolean) {
+  if (makers.every(b => b.queue.length >= MAX_QUEUE)) { say('File d’attente pleine.', true); return }
+  issue({ t: 'train', ids: ids(makers), type, count: shift ? 5 : 1 })
+  blip(480)
+}
+
 export function attackAt(x: number, y: number, target: Ent | undefined, queued: boolean) {
   order(mobile(), target?.owner === ENEMY ? { t: 'attack', id: target.id } : { t: 'amove', x, y }, queued)
   overlay.ping(x, y, ORDER_COLOR.amove)
@@ -81,7 +89,7 @@ export function updateGhost(sx: number, sy: number) {
       if (d < nearest) { nearest = d; tx = e.tx; ty = e.ty }
     }
   }
-  overlay.ghost = { type, tx, ty, ok: game.sim.canPlace(type, tx, ty, ME) }
+  overlay.ghost = { type, tx, ty, ok: game.sim.canPlace(type, tx, ty, ME) && !overlapsPlan(plannedBuilds(game.sim, ME), tx, ty, [w, h]) }
 }
 
 /** Pose le bâtiment de l'aperçu ; `more` (Maj) garde l'outil en main. */
@@ -89,7 +97,8 @@ export function placeBuilding(more: boolean) {
   const g = overlay.ghost
   if (!g) return
   if (!g.ok) {
-    say(g.type === 'magmapump' ? 'La pompe se construit sur un point chaud exploré.' : 'Emplacement impossible.', true)
+    const taken = overlapsPlan(plannedBuilds(game.sim, ME), g.tx, g.ty, DEFS[g.type].size)
+    say(taken ? 'Un bâtiment est déjà prévu ici.' : g.type === 'magmapump' ? 'La pompe se construit sur un point chaud exploré.' : 'Emplacement impossible.', true)
     blip(180, 0.12, 0.08)
     return
   }

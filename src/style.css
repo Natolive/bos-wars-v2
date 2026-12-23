@@ -32,7 +32,21 @@ button:disabled { opacity: .4; cursor: default }
 #idle { color: var(--magma) }
 #idle[hidden] { display: none }
 
-#log { grid-column: 1 / 3; align-self: end; display: flex; flex-direction: column; gap: 3px; pointer-events: none; text-shadow: 0 1px 3px #000 }
+#activity { grid-area: 2 / 1; align-self: start; display: grid; gap: 4px; max-height: calc(100vh - 440px); overflow-y: auto; scrollbar-width: thin }
+#activity:empty { display: none }
+#activity > div { --c: var(--magma); display: flex; background: var(--panel); border-radius: 4px } #activity > .site { --c: var(--energy) }
+#activity > .planned { background: rgba(11, 17, 24, .75) } #activity .planned .go { border-style: dashed } #activity .idle :is(img, b) { opacity: .5 }
+#activity .sub.short { color: #ff8d75 }
+#activity button { background: none }
+#activity button:hover { background: #1e2c39 }
+#activity .go { flex: 1; min-width: 0; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 3px 8px; align-items: center; padding: 4px 8px 5px 5px; text-align: left; line-height: 1.2 }
+#activity img { width: 34px; height: 34px }
+#activity b, #activity small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#activity b { font-size: 14px; font-weight: 600 } #activity small { font-size: 12px; color: var(--dim) }
+#activity .num { font-size: 13px; text-align: right }
+#activity .bar { grid-column: 1 / -1; height: 3px; background: #22303c; border-radius: 2px; overflow: hidden } #activity .bar i { display: block; height: 100%; background: var(--c) }
+#activity .more { width: 30px; margin-left: 2px; font-size: 20px }
+#log { grid-area: 2 / 1 / 3 / 3; align-self: end; display: flex; flex-direction: column; gap: 3px; pointer-events: none; text-shadow: 0 1px 3px #000 }
 #log p { align-self: start; background: rgba(8, 13, 19, .78); padding: 3px 10px; border-radius: 3px; animation: fade 6s forwards }
 #log .bad { color: #ff9a84; font-weight: 600 }
 @keyframes fade { 75% { opacity: 1 } to { opacity: 0 } }

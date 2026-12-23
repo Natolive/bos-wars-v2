@@ -2,6 +2,7 @@
 import { BitmapText, Container, Graphics, type Sprite } from 'pixi.js'
 import { buildingArt } from '../art/buildings.ts'
 import { DEFS } from '../data/units.ts'
+import { overlapsPlan, type Plan, plannedBuilds } from '../sim/orders.ts'
 import type { Sim } from '../sim/sim.ts'
 import { HZ, type Ent } from '../sim/types.ts'
 import type { Camera } from './camera.ts'
@@ -31,6 +32,7 @@ export class Overlay {
   private views: EntityViews
   private camera: Camera
   private sim!: Sim
+  private plans: Plan[] = []
   private time = 0
   private orderAt = -9
 
@@ -57,6 +59,8 @@ export class Overlay {
     this.time += dt
     this.below.clear()
     this.above.clear()
+    this.plans = plannedBuilds(this.sim, ME)
+    this.drawPlanned()
     this.drawSelection(alpha)
     drawRoutes(this.above, this.sim, this.selection, this.camera, alpha, this.time, this.time - this.orderAt)
     this.drawHealthBars(alpha)
@@ -64,6 +68,14 @@ export class Overlay {
     this.drawPings(dt)
     this.drawBox()
     this.drawPlacement()
+  }
+
+  /** Emprise des bâtiments prévus par tous mes ingénieurs, sélectionnés ou non. */
+  private drawPlanned() {
+    for (const { type, tx, ty } of this.plans) {
+      const [w, h] = DEFS[type].size
+      this.above.rect(tx * T, ty * T, w * T, h * T).fill({ color: 0x7fe3ff, alpha: 0.12 }).stroke({ width: 1.5 / this.camera.zoom, color: 0x7fe3ff, alpha: 0.6 })
+    }
   }
 
   private drawSelection(alpha: number) {
@@ -80,7 +92,6 @@ export class Overlay {
       } else {
         const x = e.px + (e.x - e.px) * alpha, y = e.py + (e.y - e.py) * alpha
         m.circle(x * T, y * T, (e.def.radius + 0.16) * T).fill({ color: col, alpha: 0.13 }).stroke({ width: 1.6 * z + 0.4, color: col, alpha: 0.95 })
-        for (const q of e.orders) if (e.owner === ME && q.t === 'build') { const [w, h] = DEFS[q.type].size; m.rect(q.tx * T, q.ty * T, w * T, h * T).fill({ color: col, alpha: 0.12 }).stroke({ width: 1.5 * z, color: col, alpha: 0.6 }) }
       }
     }
   }
@@ -146,7 +157,7 @@ export class Overlay {
       const o = this.above, z = 1 / this.camera.zoom
       const [w, h] = DEFS[g.type].size
       for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-        const x = g.tx + i, y = g.ty + j, ok = g.type === 'magmapump' ? g.ok : !this.sim.blocked(x, y) && !this.sim.hotAt(x, y) && !!this.sim.players[ME].explored[y * this.sim.w + x]
+        const x = g.tx + i, y = g.ty + j, ok = g.type === 'magmapump' ? g.ok : !this.sim.blocked(x, y) && !this.sim.hotAt(x, y) && !!this.sim.players[ME].explored[y * this.sim.w + x] && !overlapsPlan(this.plans, x, y, [1, 1])
         o.rect(x * T + 1, y * T + 1, T - 2, T - 2).fill({ color: ok ? 0x5be38a : 0xff5436, alpha: 0.3 })
       }
       const r = DEFS[g.type].range || (DEFS[g.type].sight > 10 ? DEFS[g.type].sight : 0)

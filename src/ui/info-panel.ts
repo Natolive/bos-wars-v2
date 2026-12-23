@@ -11,7 +11,7 @@ const ACTIVITY: Record<Order['t'], string> = {
   move: 'en déplacement', amove: 'en attaque', attack: 'en attaque', build: 'va construire', repair: 'au travail', harvest: 'en récolte',
 }
 /** Avancement d'un chantier ou d'une production, de 0 à 1. */
-const ratio = (done: number, [energy, magma]: readonly number[]) => done / ((energy || magma) * HZ)
+export const ratio = (done: number, [energy, magma]: readonly number[]) => done / ((energy || magma) * HZ)
 
 export function refreshInfo(entities: Ent[]) {
   $('#info').replaceChildren(...(entities.length > 1 ? [group(entities)] : entities.flatMap(card)))
