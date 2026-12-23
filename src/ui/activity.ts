@@ -38,7 +38,8 @@ export function updateActivity() {
     ...buildings.filter(e => e.progress >= 0).map(e => site(e, mine)),
     ...buildings.filter(e => e.progress < 0 && e.queue.length).map(making),
     ...plannedBuilds(game.sim, ME).map(planned),
-    ...buildings.filter(e => e.progress < 0 && e.def.trains.length && !e.queue.length).map(idle),
+    // Le coffre-fort ne produit que rarement : à l'arrêt, il encombrerait la liste.
+    ...buildings.filter(e => e.progress < 0 && e.type !== 'vault' && e.def.trains.length && !e.queue.length).map(idle),
   ]
   // Comme les autres panneaux : reconstruit seulement si la liste change, sinon les clics se perdent.
   if (rows.map(r => r.key).join('|') !== before) $('#activity').replaceChildren(...rows.map(build))
