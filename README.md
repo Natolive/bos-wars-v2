@@ -47,6 +47,12 @@ Revenir à l'une des trois dernières versions, sur le serveur : `/srv/boswars/d
 Les versions sont les [releases GitHub](https://github.com/Natolive/bos-wars-v2/releases), et le jeu les affiche sur l'écran d'accueil (seules les lignes en `- ` sont reprises).
 Pour en publier une : `npm version <x.y.z> --no-git-tag-version`, commit et push, puis, une fois le site à jour, `gh release create v<x.y.z> --notes "- …"`.
 
+Chaque release publie aussi une image Docker sur GitHub Packages. Pour héberger le jeu soi-même, multijoueur compris, sur http://localhost:3000 :
+
+```sh
+docker run --rm -p 3000:3000 ghcr.io/natolive/bos-wars-v2:latest
+```
+
 ## Écarts avec l'original
 
 - Vitesse réglable de ×1 (cadence d’origine) à ×3, ×2 par défaut.

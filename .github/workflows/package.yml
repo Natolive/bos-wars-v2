@@ -1,0 +1,50 @@
+# Chaque release publiée : image Docker du jeu sur GitHub Packages (ghcr.io). La mise en ligne, elle, reste dans ci.yml.
+name: Package
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch: # à la main, pour (re)publier une version existante
+    inputs:
+      tag:
+        description: Tag de la release, par exemple v0.2.0
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  docker:
+    runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.23.2
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Construire, essayer, publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          image=ghcr.io/natolive/bos-wars-v2 version=${TAG#v}
+          docker build -t "$image:$version" \
+            --label org.opencontainers.image.source=https://github.com/Natolive/bos-wars-v2 \
+            --label org.opencontainers.image.description="Bos Wars, version web" \
+            --label org.opencontainers.image.licenses=GPL-2.0-or-later \
+            --label org.opencontainers.image.version="$version" .
+          docker run -d --name essai -p 3000:3000 "$image:$version"
+          curl -fsS --retry 10 --retry-delay 1 --retry-all-errors http://localhost:3000/ | grep -q '<title>Bos Wars</title>'
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$image:$version"
+          # `latest` suit la dernière release, pas une ancienne version republiée.
+          if [ "$(gh release view --json tagName --jq .tagName)" = "$TAG" ]; then
+            docker tag "$image:$version" "$image:latest"
+            docker push "$image:latest"
+          fi
