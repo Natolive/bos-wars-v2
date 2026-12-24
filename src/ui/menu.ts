@@ -1,16 +1,18 @@
 // Écran d'accueil : choix de la carte, des adversaires et de la vitesse.
+import { LEVELS } from '../ai/levels.ts'
 import { TEAM } from '../art/canvas.ts'
 import { unlock } from '../audio/sound.ts'
 import { basesOf, CATALOG } from '../data/catalog.ts'
 import { startMatch } from '../game/match.ts'
 import { game, type MatchConfig } from '../game/state.ts'
+import type { Spot } from '../net/protocol.ts'
 import { palette } from '../render/side.ts'
 import { $, el } from './dom.ts'
-import { setupLobby } from './lobby.ts'
+import { createGame, setupLobby } from './lobby.ts'
 import { paintMap } from './minimap.ts'
 import { restoreSpeed, setSpeed, speedLabel, SPEEDS } from './speed.ts'
 
-const LEVELS: [string, string][] = [['5', 'Facile'], ['3', 'Normal'], ['1', 'Difficile']]
+const CHOICES = [5, 3, 1].map((l): [string, string] => [String(l), LEVELS[l].name])
 const MAX_BOTS = Math.max(...Object.values(CATALOG).map(m => m.data.stored.length)) - 1
 /** Base tenue par chaque bot : le premier prend la plus éloignée, le deuxième, allié par défaut, la plus proche. */
 function seats(map: string) {
@@ -26,7 +28,7 @@ function choices(target: HTMLElement, name: string, options: [value: string, lab
 /** Le premier bot est toujours présent et toujours ennemi : une partie a ainsi toujours un adversaire. */
 function botRow(i: number) {
   const row = el(`<div class="bot"><span><i class="dot"></i>Bot ${i + 1}</span><div class="seg level" role="group" aria-label="Niveau du bot ${i + 1}"></div></div>`)
-  choices(row.querySelector('.level')!, `level${i}`, i ? [['0', 'Aucun'], ...LEVELS] : LEVELS, '3')
+  choices(row.querySelector('.level')!, `level${i}`, i ? [['0', 'Aucun'], ...CHOICES] : CHOICES, '3')
   if (!i) row.append(el('<span class="side">Contre vous</span>'))
   else {
     const side = el(`<div class="seg side" role="group" aria-label="Camp du bot ${i + 1}"></div>`)
@@ -98,14 +100,13 @@ export function setupMenu() {
   choices($('#speeds'), 'speed', SPEEDS.map(s => [String(s), speedLabel(s)]), '')
   restoreSpeed()
 
-  const setup = (): MatchConfig => {
-    const map = read('map'), bots: MatchConfig['bots'] = Array(CATALOG[map].data.stored.length - 1).fill(null)
-    seats(map).forEach((seat, i) => {
-      const level = Number(read(`level${i}`))
-      if (level) bots[seat - 1] = { level, team: read('mode') === 'solo' ? seat : i ? Number(read(`side${i}`)) : 1 }
-    })
-    return { map, bots }
+  /** Toutes les bases ; la mienne est la première, et en ligne un bot normal la tient si je m'assois ailleurs. */
+  const spots = () => {
+    const list: Spot[] = [{ level: 3, team: 0 }], solo = read('mode') === 'solo' || CATALOG[read('map')].data.stored.length < 3
+    seats(read('map')).forEach((seat, i) => { list[seat] = { level: Number(read(`level${i}`)), team: solo ? seat : i ? Number(read(`side${i}`)) : 1 } })
+    return list
   }
+  const setup = (): MatchConfig => ({ map: read('map'), bots: spots().slice(1).map(s => (s.level ? s : null)) })
   const update = () => {
     const { map, bots } = setup(), { blurb, data, old, scenario } = CATALOG[map], several = bots.length > 1, places = seats(map)
     const colors = palette(0, [0, ...bots.map(b => b?.team ?? -1)])
@@ -129,7 +130,7 @@ export function setupMenu() {
     update()
   }
   update()
-  setupLobby(read)
+  setupLobby(() => createGame(read('map'), Number(read('speed')), spots()))
   form.onsubmit = e => {
     e.preventDefault()
     void unlock()

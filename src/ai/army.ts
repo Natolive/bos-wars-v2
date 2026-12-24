@@ -3,9 +3,10 @@ import type { Sim } from '../sim/sim.ts'
 import { HZ, type Ent } from '../sim/types.ts'
 import { odds, total, type Scout } from './scout.ts'
 import type { Level } from './levels.ts'
+import { hypot } from '../util/math.ts'
 
 export type Point = { x: number; y: number }
-export const gap = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+export const gap = (a: Point, b: Point) => hypot(a.x - b.x, a.y - b.y)
 
 /** Longueur d'une étape, rayon du groupe et rayon d'engagement, en cases. */
 const LEG = 14

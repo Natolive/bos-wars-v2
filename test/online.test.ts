@@ -1,39 +1,44 @@
-// Vrai serveur, vrais clients : deux simulations distantes doivent rester identiques.
+// Vrai serveur, vrais clients : les simulations distantes doivent rester identiques.
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { after, test } from 'node:test'
 import { attachRooms } from '../server/rooms.ts'
+import type { AI } from '../src/ai/ai.ts'
 import { MAPS } from '../src/data/maps.ts'
+import { botsOf, playTurn, sidesOf } from '../src/game/turns.ts'
 import { Client } from '../src/net/client.ts'
-import { type EndReason, type Start, type ToServer, TURN_TICKS } from '../src/net/protocol.ts'
+import { type EndReason, type Lobby, type Spot, type Start, type ToServer, TURN_TICKS } from '../src/net/protocol.ts'
 import { applyCommand, type Command, fingerprint } from '../src/sim/commands.ts'
 import { Sim } from '../src/sim/sim.ts'
 import { atan2, cos, hypot, sin } from '../src/util/math.ts'
 
-const http = createServer(), { wss } = attachRooms(http)
+const http = createServer(), { rooms, wss } = attachRooms(http)
 await new Promise<void>(r => http.listen(0, r))
 const url = `ws://localhost:${(http.address() as AddressInfo).port}/ws`
-after(() => { for (const s of wss.clients) s.terminate(); http.close() })
+const opened: Client[] = []
+after(() => { for (const c of opened) c.leave(); for (const s of wss.clients) s.terminate(); http.close() })
 
 const until = async (ok: () => unknown, ms = 8000) => {
   for (const end = Date.now() + ms; !ok();) { assert.ok(Date.now() < end, `délai dépassé : ${ok}`); await new Promise(r => setTimeout(r, 5)) }
 }
 
 class Player {
-  code = ''; start?: Start; sim!: Sim; why?: EndReason; waits: string[] = []; prints = new Map<number, number>()
+  code = ''; start?: Start; sim!: Sim; ais: AI[] = []; lobby?: Lobby; why?: EndReason; waits: string[] = []; prints = new Map<number, number>()
   net: Client
   constructor(hello: ToServer) {
     this.net = new Client(url, hello, {
       onRoom: c => { this.code = c }, onEnd: why => { this.why = why },
-      onStart: s => { this.start = s; this.sim = new Sim(MAPS[s.map].data, s.seed) },
+      onStart: s => { this.start = s; this.sim = new Sim(MAPS[s.map].data, s.seed, sidesOf(s)); this.ais = botsOf(this.sim, s) },
+      onLobby: l => { this.lobby = l },
       onWait: w => { this.waits.push(w?.who ?? 'reprise') },
     })
+    opened.push(this.net)
   }
   play() {
     for (let turn; (turn = this.net.turns.shift());) {
-      for (const [p, c] of turn) applyCommand(this.sim, p, c)
-      for (let i = 0; i < TURN_TICKS; i++) this.sim.step()
+      playTurn(this.sim, this.ais, turn)
+      for (let i = 0; i < TURN_TICKS; i++) { this.sim.step(); for (const ai of this.ais) ai.update() }
       const h = fingerprint(this.sim)
       this.prints.set(this.sim.tick, h)
       if (this.sim.tick % 30 === 0) this.net.hash(this.sim.tick, h)
@@ -44,7 +49,7 @@ class Player {
 }
 
 async function pair() {
-  const a = new Player({ t: 'create', map: 'delta', speed: 3 })
+  const a = new Player({ t: 'create', map: 'delta', speed: 3, spots: [{ level: 3, team: 0 }, { level: 3, team: 1 }] })
   await until(() => a.code)
   const b = new Player({ t: 'join', code: a.code.toLowerCase() })
   await until(() => a.start && b.start)
@@ -86,7 +91,7 @@ test('en ligne : mêmes parties des deux côtés, même après une coupure', asy
 
   // B perd sa liaison : la partie attend, puis il rattrape.
   ;(b.net as unknown as { ws: WebSocket }).ws.close()
-  await until(() => a.waits.includes('foe') && b.waits.includes('me'))
+  await until(() => a.waits.includes('other') && b.waits.includes('me'))
   const frozen = a.sim.tick
   await until(() => { a.play(); b.play(); return a.sim.tick > frozen + 120 && b.sim.tick > frozen + 120 })
   assert.equal(a.waits.at(-1), 'reprise'); assert.equal(b.waits.at(-1), 'reprise')
@@ -105,4 +110,60 @@ test('en ligne : une divergence est détectée, un code inconnu ou complet est r
   b.sim.players[0].stored[0]++
   await until(() => { a.play(); b.play(); return a.why && b.why })
   assert.deepEqual([a.why, b.why], ['desync', 'desync'])
+})
+
+test('en ligne à plusieurs : places au choix, bots identiques partout, relève d’un joueur parti', async () => {
+  const spots: Spot[] = [{ level: 3, team: 0 }, { level: 1, team: 1 }, { level: 0, team: 0 }, { level: 1, team: 1 }]
+  const a = new Player({ t: 'create', map: 'vents', speed: 3, spots })
+  await until(() => a.lobby)
+  a.net.begin() // seul : refusé
+  const b = new Player({ t: 'join', code: a.code }), c = new Player({ t: 'join', code: a.code })
+  await until(() => a.lobby!.players.length === 3)
+  assert.deepEqual(a.lobby!.players.slice(1).sort(), [1, 3], 'les arrivants remplacent les bots')
+  const [x, y] = b.lobby!.me === 1 ? [b, c] : [c, b]
+  x.net.sit(2); x.net.begin() // il change de place, mais ne peut pas lancer
+  y.net.sit(0) // déjà prise
+  for (const bad of ['length', '0', -1, 4, null]) y.net.sit(bad as number)
+  await until(() => a.lobby!.players.includes(2))
+  assert.deepEqual([...a.lobby!.players].sort(), [0, 2, 3])
+  assert.equal(a.start, undefined)
+  a.net.begin()
+  const all = [a, x, y], run = async (ticks: number, who = all) => { const end = who[0].sim.tick + ticks; await until(() => { who.forEach(p => p.play()); return who.every(p => p.sim.tick >= end) }, 15000) }
+  await until(() => all.every(p => p.start))
+  assert.deepEqual(all.map(p => p.start!.me), [0, 2, 3])
+  assert.ok(all.every(p => p.ais.map(ai => ai.me).join() === '1'))
+  await run(300)
+  y.do(null) // un joueur ne peut pas se faire passer pour parti
+  await run(60)
+  assert.equal(a.ais.length, 1)
+  y.net.leave()
+  await until(() => { a.play(); x.play(); return a.ais.length === 2 && x.ais.length === 2 })
+  assert.equal(a.ais[1].me, 3)
+  await run(600, [a, x])
+  same(a, x); same(a, y)
+  assert.ok(a.sim.owned(1).length > a.sim.owned(2).length, 'le bot bâtit')
+  const late = new Player({ t: 'join', code: a.code })
+  await until(() => late.why)
+  assert.equal(late.why, 'full')
+  assert.equal(a.why ?? x.why, undefined)
+  a.net.leave(); x.net.leave()
+  await until(() => !rooms.size || [...rooms.values()].every(r => r.code !== a.code))
+})
+
+test('salon : le départ d’un invité le libère, celui du créateur le ferme ; places invalides refusées', async () => {
+  const spots = [0, 1, 2, 3].map(team => ({ level: 3, team }))
+  const a = new Player({ t: 'create', map: 'vents', speed: 1, spots })
+  await until(() => a.code)
+  const b = new Player({ t: 'join', code: a.code }), c = new Player({ t: 'join', code: a.code })
+  await until(() => a.lobby!.players.length === 3)
+  c.net.leave()
+  await until(() => b.lobby!.players.length === 2)
+  a.net.leave()
+  await until(() => b.why)
+  assert.equal(b.why, 'left')
+  for (const bad of [[], spots.slice(0, 1), [null, null], [{ level: 9, team: 0 }, { level: 1, team: 1 }], [{ level: 1, team: -1 }, { level: 1, team: 1 }], 'xx']) {
+    const p = new Player({ t: 'create', map: 'vents', speed: 1, spots: bad as Spot[] })
+    await until(() => p.why)
+    assert.equal(p.why, 'unknown')
+  }
 })

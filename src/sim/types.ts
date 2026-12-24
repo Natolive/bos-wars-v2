@@ -72,6 +72,8 @@ export type Ev =
   | { t: 'hurt'; e: Ent }
   | { t: 'heal'; e: Ent }
   | { t: 'out'; player: number }
+  /** en ligne : ce joueur est parti, un bot prend sa base */
+  | { t: 'left'; player: number }
 
 export interface Player {
   /** les joueurs d'une même équipe partagent la vue et ne se tirent pas dessus ; -1 = place vide */

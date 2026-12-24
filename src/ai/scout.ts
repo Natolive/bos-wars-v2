@@ -3,6 +3,7 @@ import { DEFS, type Def } from '../data/units.ts'
 import type { Ent } from '../sim/types.ts'
 import type { World } from '../sim/world.ts'
 import { MATCHUPS } from './matchups.ts'
+import { hypot } from '../util/math.ts'
 
 /** Coût ramené à une seule unité : le magma est environ 2,5 fois plus rare. */
 export const price = (d: Def) => d.cost[0] + 2.5 * d.cost[1]
@@ -56,7 +57,7 @@ export class Scout {
   /** Forces mobiles connues d'un adversaire. */
   army(player = this.rival) { return [...this.seen.values()].filter(e => e.owner === player && e.def.kind !== 'building') }
   /** Tourelles connues près d'un point. */
-  turrets(at: { x: number; y: number }, range: number) { return [...this.seen.values()].filter(e => e.def.kind === 'building' && e.def.range && Math.hypot(e.x - at.x, e.y - at.y) < range) }
+  turrets(at: { x: number; y: number }, range: number) { return [...this.seen.values()].filter(e => e.def.kind === 'building' && e.def.range && hypot(e.x - at.x, e.y - at.y) < range) }
 
   /** L'ennemi, type par type : ce qu'on a vu, et ce que ses usines annoncent. */
   private forecast() {

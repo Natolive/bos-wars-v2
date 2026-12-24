@@ -1,6 +1,6 @@
 // Le camp depuis lequel on regarde la partie.
 
-/** Mon numéro de joueur ; en ligne, celui qui rejoint est le joueur 1. */
+/** Mon numéro de joueur, celui de ma base sur la carte. */
 export let ME = 0
 let teams = [0, 1]
 let colors = [0, 1]

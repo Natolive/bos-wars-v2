@@ -3,6 +3,7 @@ import { DEFS } from '../data/units.ts'
 import { isHotspot, type Ent } from '../sim/types.ts'
 import { overlapsPlan, plannedBuilds } from '../sim/orders.ts'
 import type { World } from '../sim/world.ts'
+import { hypot } from '../util/math.ts'
 
 interface Options {
   /** points chauds acceptables */
@@ -17,7 +18,7 @@ export function findSite(s: World, me: number, type: string, e: Ent, mine: Ent[]
   if (type === 'magmapump') {
     const spots = [...s.ents.values()].filter(h => isHotspot(h.type) && allowed(h) && s.canPlace(type, h.tx, h.ty) && !overlapsPlan(plans, h.tx, h.ty, h.def.size))
       .sort((a, b) => score(a) - score(b))
-    function score(h: Ent) { return Math.hypot(h.x - home.x, h.y - home.y) + (h.type === 'weakhotspot' ? 8 : 0) }
+    function score(h: Ent) { return hypot(h.x - home.x, h.y - home.y) + (h.type === 'weakhotspot' ? 8 : 0) }
     const zone = s.region(...(s.freeNear(e.x | 0, e.y | 0) ?? [0, 0])), spot = spots.find(h => s.touches(h.tx, h.ty, h.def.size, zone)) // accessible à pied
     return spot ? [spot.tx, spot.ty] : null
   }
@@ -38,7 +39,7 @@ function searchAround(s: World, me: number, type: string, e: Ent, home: Ent, rad
   const zone = s.region(...(s.freeNear(e.x | 0, e.y | 0) ?? [0, 0]))
   // Les tourelles se placent côté ennemi.
   const foe = range ? [...s.ents.values()].filter(o => o.owner >= 0 && !s.allied(o.owner, me) && o.type === 'vault')
-    .sort((a, b) => Math.hypot(a.x - home.x, a.y - home.y) - Math.hypot(b.x - home.x, b.y - home.y))[0] : undefined
+    .sort((a, b) => hypot(a.x - home.x, a.y - home.y) - hypot(b.x - home.x, b.y - home.y))[0] : undefined
   const crowdedBy = (x: number, y: number) => {
     for (let j = Math.max(0, y - margin); j < Math.min(s.h, y + h + margin); j++) for (let i = Math.max(0, x - margin); i < Math.min(s.w, x + w + margin); i++) {
       const o = s.occ[j * s.w + i]
@@ -48,8 +49,8 @@ function searchAround(s: World, me: number, type: string, e: Ent, home: Ent, rad
   }
   let best: [number, number] | null = null, bs = Infinity
   for (let y = Math.max(0, cy - radius); y <= Math.min(s.h - h, cy + radius); y++) for (let x = Math.max(0, cx - radius); x <= Math.min(s.w - w, cx + radius); x++) {
-    let d = Math.hypot(x - cx, y - cy)
-    if (foe) d = Math.abs(d - (radius < 10 ? 3 : 7)) * 3 + Math.hypot(x - foe.x, y - foe.y)
+    let d = hypot(x - cx, y - cy)
+    if (foe) d = Math.abs(d - (radius < 10 ? 3 : 7)) * 3 + hypot(x - foe.x, y - foe.y)
     if (d >= bs || !s.canPlace(type, x, y, radius > 18 ? -1 : me) || crowdedBy(x, y) || overlapsPlan(plans, x - margin, y - margin, [w + 2 * margin, h + 2 * margin]) || !s.touches(x, y, size, zone)) continue
     bs = d; best = [x, y]
   }

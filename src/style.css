@@ -113,6 +113,10 @@ fieldset { border: 0; padding: 0; min-width: 0 } legend { font-weight: 600; font
 #online { display: flex; gap: 10px } #online button { padding: 10px 16px } #create { flex: 1 }
 #code, .invite input { min-width: 0; padding: 10px 12px; font: inherit; color: var(--ink); background: var(--raise); border: 1px solid var(--line); border-radius: 4px } #code { width: 11ch; text-transform: uppercase } #code::placeholder { text-transform: none; color: var(--dim) }
 .invite { display: flex; gap: 10px } .invite input { flex: 1 } .code { color: var(--ink); font-weight: 700; letter-spacing: .12em }
+#lobby { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 20px } #lobby canvas { width: 100%; border-radius: 4px; outline: 1px solid var(--line) }
+dialog:has(#lobby) { width: min(560px, 94vw) }
+#seats { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 40vh; overflow: auto } #seats li { display: grid; grid-template-columns: minmax(0, 1fr) auto 84px; gap: 10px; align-items: center; min-height: 34px } #seats span { white-space: nowrap } #seats small { color: var(--dim) } #seats button { padding: 5px 8px; grid-column: 3 }
+#dialog button:disabled { opacity: .45; cursor: default }
 #wait { position: fixed; top: 84px; left: 50%; translate: -50%; padding: 10px 18px; background: #0b1118; border: 1px solid var(--magma); border-radius: 6px; font-weight: 600 }
 
 dialog { margin: auto; background: #0b1118; color: var(--ink); border: 1px solid #40515f; border-radius: 8px; padding: 28px 32px; width: min(480px, 92vw) }
@@ -124,5 +128,5 @@ dialog table { width: 100%; border-collapse: collapse; margin-bottom: 20px } dia
 dialog .btns { display: flex; gap: 10px; flex-wrap: wrap } dialog button { padding: 12px 18px }
 
 @media (max-width: 1100px) { #menu { grid-template-columns: 1fr; gap: 24px } .brand h1 { font-size: 64px } #cmd { grid-template-columns: repeat(5, 54px) } #cmd button { width: 54px; height: 54px } .res { width: 215px } #info { min-width: 0 } }
-@media (max-width: 640px) { #place { grid-template-columns: 1fr } #picker { padding: 16px } #picker header { gap: 10px } #picker h2 { font-size: 28px } #picker header button { padding: 10px 12px } .filters .seg label { padding: 6px; font-size: 13px } #maps { grid-template-columns: repeat(2, minmax(0, 1fr)) } .bot { grid-template-columns: 74px minmax(0, 1fr) } .bot .side { grid-column: 2; display: none } .bot.teams .side { display: flex } .row { grid-template-columns: 1fr } }
+@media (max-width: 640px) { #place, #lobby { grid-template-columns: 1fr } #lobby canvas { display: none } #picker { padding: 16px } #picker header { gap: 10px } #picker h2 { font-size: 28px } #picker header button { padding: 10px 12px } .filters .seg label { padding: 6px; font-size: 13px } #maps { grid-template-columns: repeat(2, minmax(0, 1fr)) } .bot { grid-template-columns: 74px minmax(0, 1fr) } .bot .side { grid-column: 2; display: none } .bot.teams .side { display: flex } .row { grid-template-columns: 1fr } }
 @media (prefers-reduced-motion: reduce) { #log p { align-self: start; background: rgba(8, 13, 19, .78); padding: 3px 10px; border-radius: 3px; animation-timing-function: step-end } }

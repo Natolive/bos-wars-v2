@@ -44,6 +44,9 @@ export function react(ev: Ev) {
       if (ev.player === ME) say('Votre base est tombée, votre équipe continue.', true)
       else say(`${isFoe(ev.player) ? 'Ennemi' : 'Allié'} éliminé : ${TEAM_NAME[team(ev.player)]}`, !isFoe(ev.player))
       return
+    case 'left':
+      say(`${isFoe(ev.player) ? 'Ennemi' : 'Allié'} parti, un bot le remplace : ${TEAM_NAME[team(ev.player)]}`, !isFoe(ev.player))
+      return
     case 'hurt':
       if (ev.e.owner === ME) warn(ev.e)
   }

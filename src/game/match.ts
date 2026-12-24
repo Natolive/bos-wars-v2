@@ -3,17 +3,18 @@ import { AI } from '../ai/ai.ts'
 import { CATALOG } from '../data/catalog.ts'
 import type { Client } from '../net/client.ts'
 import { type Start, TURN_TICKS } from '../net/protocol.ts'
-import { applyCommand, fingerprint } from '../sim/commands.ts'
+import { fingerprint } from '../sim/commands.ts'
 import { Sim } from '../sim/sim.ts'
 import { HZ } from '../sim/types.ts'
 import { clearLog, say } from '../ui/log.ts'
 import { loadMinimap } from '../ui/minimap.ts'
 import { restoreSpeed, setSpeed } from '../ui/speed.ts'
+import { botsOf, playTurn, sidesOf } from './turns.ts'
 import { camera, game, ME, playAs, renderer, selection, type MatchConfig } from './state.ts'
 
 /** Avance de la partie de démonstration, en secondes. */
 const DEMO_HEAD_START = 330
-/** Les deux jeux comparent leur état à cet intervalle, en cycles. */
+/** En ligne, les jeux comparent leur état à cet intervalle, en cycles. */
 const HASH_EVERY = 10 * HZ
 
 function load(map: string, mode: 'menu' | 'game', sides: number[], online?: { net: Client; start: Start }) {
@@ -45,7 +46,8 @@ export function startMatch(config: MatchConfig) {
 
 export function startOnline(net: Client, start: Start) {
   game.config = { ...game.config, map: start.map }
-  load(start.map, 'game', [0, 1], { net, start })
+  load(start.map, 'game', sidesOf(start), { net, start })
+  game.ais = botsOf(game.sim, start)
   setSpeed(start.speed, false)
   begin()
 }
@@ -70,7 +72,7 @@ export function advance() {
   if (net && sim.tick % TURN_TICKS === 0) {
     const turn = net.turns.shift()
     if (!turn) return false
-    for (const [player, command] of turn) applyCommand(sim, player, command)
+    playTurn(sim, game.ais, turn)
   }
   sim.step()
   if (net && sim.tick % HASH_EVERY === 0) net.hash(sim.tick, fingerprint(sim))

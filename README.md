@@ -1,6 +1,6 @@
 # Bos Wars, version web
 
-Remake de [Bos Wars](https://www.boswars.org/) jouable dans le navigateur, en solo avec un à trois bots, chacun pour soi ou en équipes, ou à deux en ligne.
+Remake de [Bos Wars](https://www.boswars.org/) jouable dans le navigateur, en solo avec un à sept bots, chacun pour soi ou en équipes, ou en ligne de deux à huit joueurs, les bots tenant les places vides.
 PixiJS (WebGL), TypeScript, Vite.
 
 ```sh
@@ -19,7 +19,7 @@ npm run build    # version statique dans dist/
 | `src/sim/` | Règles du jeu à 30 cycles/s, sans DOM. `world.ts` porte l'état, `sim.ts` enchaîne les systèmes (économie, comportement, combat, déplacement, vision) | `data` |
 | `src/ai/` | Adversaire : économie, chantiers et production (`ai.ts`), 3 niveaux (`levels.ts`), placement, lecture de l'ennemi et choix des unités (`scout.ts`), choix du rival, éclaireurs, défense, assauts et raids (`army.ts`). `matchups.ts` est produit par `node tools/matchups.ts` | `sim`, `data` |
 | `src/net/` | Protocole en ligne et liaison avec le serveur | rien |
-| `server/` | Salons à deux joueurs (`rooms.ts`), et serveur de production (`index.ts`) | `src/net` |
+| `server/` | Salons de deux à huit joueurs (`rooms.ts`), et serveur de production (`index.ts`) | `src/net` |
 | `src/art/` | Tous les graphismes, dessinés en code ; `worksite.ts` pour les grues, charpentes et bras | `data` |
 | `src/render/` | Affichage PixiJS : caméra, entités, chantiers, ateliers et tourelles animés, particules, brouillard, itinéraires | `art`, `sim` |
 | `src/audio/` | Sons | rien |
@@ -36,9 +36,9 @@ Un joueur sans bâtiment ni ingénieur est éliminé ; `winner` est le numéro d
 
 ## Multijoueur
 
-Seules les commandes circulent (`src/sim/commands.ts`) : le serveur les regroupe en tours et chaque navigateur calcule la même partie.
-La simulation doit donc rester déterministe : ni `Math.random`, ni `Math.sin` ou `Math.hypot` dans `src/sim/` et `src/data/`, mais `sim.rand()` et `src/util/math.ts`.
-Une empreinte de l'état est comparée toutes les dix secondes de jeu. Une coupure de moins de 30 s met la partie en attente.
+Seules les commandes circulent (`src/sim/commands.ts`) : le serveur les regroupe en tours et chaque navigateur calcule la même partie, bots compris (`src/game/turns.ts`).
+La simulation doit donc rester déterministe : ni `Math.random`, ni `Math.sin` ou `Math.hypot` dans `src/sim/`, `src/ai/` et `src/data/`, mais `sim.rand()` et `src/util/math.ts`.
+Une empreinte de l'état est comparée toutes les dix secondes de jeu. Une coupure de moins de 30 s met la partie en attente ; au-delà, ou après un départ, un bot reprend la base (en duel, l'autre gagne par forfait).
 Mettre en ligne une nouvelle version coupe les parties en cours.
 
 ## Mise en ligne

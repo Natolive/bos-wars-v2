@@ -1,5 +1,5 @@
 // Liaison d'un joueur avec le serveur : reçoit les tours, envoie les commandes, se reconnecte après une coupure.
-import { GRACE, type EndReason, type Start, type ToClient, type ToServer, type Turn } from './protocol.ts'
+import { GRACE, type EndReason, type Lobby, type Start, type ToClient, type ToServer, type Turn } from './protocol.ts'
 
 /** Le serveur parle en continu pendant une partie : passé ce silence, la liaison est morte. */
 const SILENCE = 5000
@@ -7,16 +7,18 @@ const RETRY = 1500
 
 export interface Handlers {
   onRoom?(code: string): void
+  /** le salon a changé */
+  onLobby?(lobby: Lobby): void
   onStart(start: Start): void
   /** secondes restantes, et qui est coupé ; null = la partie reprend */
-  onWait?(wait: { who: 'me' | 'foe'; left: number } | null): void
+  onWait?(wait: { who: 'me' | 'other'; left: number } | null): void
   onEnd(why: EndReason): void
 }
 
 export class Client {
   /** Tours reçus et pas encore joués. */
   turns: Turn[] = []
-  /** L'adversaire est parti ; les tours déjà reçus restent à jouer, ils peuvent contenir la vraie fin. */
+  /** L'adversaire d'un duel est parti ; les tours déjà reçus restent à jouer, ils peuvent contenir la vraie fin. */
   foeLeft = false
   private received = 0
   private url: string
@@ -39,6 +41,8 @@ export class Client {
     this.watch = setInterval(() => { if (this.started && !this.cutAt && Date.now() - this.heardAt > SILENCE) this.cut() }, 1000)
   }
 
+  sit(spot: number) { this.send({ t: 'sit', spot }) }
+  begin() { this.send({ t: 'begin' }) }
   command(c: unknown) { this.send({ t: 'cmd', c }) }
   hash(tick: number, h: number) { this.send({ t: 'hash', tick, h }) }
 
@@ -93,10 +97,11 @@ export class Client {
     this.heardAt = Date.now()
     switch (m.t) {
       case 'room': this.code = m.code; this.token = m.token; this.handlers.onRoom?.(m.code); return
+      case 'lobby': this.handlers.onLobby?.(m); return
       case 'start': this.started = true; this.handlers.onStart(m); return
       case 'turn': this.resume(); this.push(m.c); return
       case 'turns': this.cutAt = 0; for (const c of m.list) this.push(c); return
-      case 'wait': this.waiting = true; this.handlers.onWait?.({ who: 'foe', left: m.left }); return
+      case 'wait': this.waiting = true; this.handlers.onWait?.({ who: 'other', left: m.left }); return
       case 'end': this.end(m.why)
     }
   }

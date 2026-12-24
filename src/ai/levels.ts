@@ -1,5 +1,6 @@
 // Niveaux de l'IA : même cerveau partout, seuls l'ampleur et le rythme changent.
 export interface Level {
+  name: string
   /** revenu d'énergie que l'IA ne cherche pas à dépasser */
   income: number
   engineers: number
@@ -15,7 +16,7 @@ export interface Level {
 }
 
 export const LEVELS: Record<number, Level> = {
-  5: { income: 70, engineers: 4, factories: 1, army: 12, turrets: 2, reach: 0.6, raids: false, think: 6 },
-  3: { income: 170, engineers: 5, factories: 3, army: 26, turrets: 6, reach: 0.9, raids: true, think: 3 },
-  1: { income: 1000, engineers: 14, factories: 14, army: 80, turrets: 14, reach: 1.7, raids: true, think: 1 },
+  5: { name: 'Facile', income: 70, engineers: 4, factories: 1, army: 12, turrets: 2, reach: 0.6, raids: false, think: 6 },
+  3: { name: 'Normal', income: 170, engineers: 5, factories: 3, army: 26, turrets: 6, reach: 0.9, raids: true, think: 3 },
+  1: { name: 'Difficile', income: 1000, engineers: 14, factories: 14, army: 80, turrets: 14, reach: 1.7, raids: true, think: 1 },
 }
