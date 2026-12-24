@@ -1,5 +1,5 @@
 // Sons et messages en réaction aux événements de la partie.
-import { blip, play } from '../audio/sound.ts'
+import { blip, effect, soundOf, voice } from '../audio/sound.ts'
 import { HZ, type Ent, type Ev } from '../sim/types.ts'
 import { TEAM_NAME } from '../art/canvas.ts'
 import { say } from '../ui/log.ts'
@@ -16,29 +16,44 @@ function volume(x: number, y: number) {
 }
 const pan = (x: number) => (x - camera.x) / 20
 
+/** Cycles entre deux coups d'outil d'une unité, et entre deux bruits d'un atelier, à la vitesse ×1. */
+const WORK_EVERY = 24, WORKSHOP_EVERY = 40
+const WORKSHOPS = ['vfac', 'aircraftfactory']
+
+/** Chantiers, réparations, récoltes, soins et ateliers : à appeler après chaque cycle. */
+export function workSounds() {
+  const { sim } = game
+  for (const e of sim.ents.values()) {
+    const shop = WORKSHOPS.includes(e.type) && e.progress < 0 && e.queue.length > 0
+    if (!e.work && !shop) continue
+    if ((sim.tick + e.id * 7) % Math.round((shop ? WORKSHOP_EVERY : WORK_EVERY) * game.speed)) continue // chacun à son tour, au même rythme à toute vitesse
+    if (e.want && !(e.got[0] || e.got[1])) continue // travail à l'arrêt, faute de ressources
+    effect(soundOf(shop ? 'engineer' : e.type, 'work'), volume(e.x, e.y) * (shop ? 0.2 : 0.3), pan(e.x), 0.15)
+  }
+}
+
 export function react(ev: Ev) {
   switch (ev.t) {
     case 'fire': {
-      if (ev.missile === 'bomb') return
-      const bullet = ev.missile === 'bullet', { x, y, def } = ev.e
-      play(!bullet ? 'rocket' : def.kind === 'building' ? 'turret' : 'rifle', volume(x, y) * 0.22, pan(x), bullet ? 0.12 : 0.05)
+      const { x, y, type } = ev.e
+      effect(soundOf(type, 'attack'), volume(x, y) * 0.22, pan(x), ev.missile === 'bullet' ? 0.12 : 0.05)
       return
     }
     case 'impact':
-      play(ev.missile === 'grenade' ? 'grenade' : 'impact', volume(ev.x, ev.y) * 0.35, pan(ev.x))
+      effect(ev.missile === 'grenade' ? 'grenade' : 'impact', volume(ev.x, ev.y) * 0.35, pan(ev.x))
       return
     case 'die': {
-      const { x, y, def, owner } = ev.e
+      const { x, y, def, owner, type } = ev.e
       if (owner < 0) return
-      play(def.kind === 'building' ? 'collapse' : def.kind === 'infantry' ? 'die' : 'impact', volume(x, y) * 0.4, pan(x))
+      effect(soundOf(type, 'dead') ?? (def.kind === 'building' ? 'collapse' : 'impact'), volume(x, y) * 0.4, pan(x))
       if (owner === ME && def.kind === 'building') say(`Bâtiment perdu : ${def.name}`, true)
       return
     }
     case 'ready':
-      if (ev.e.owner === ME) { blip(520); say(`${ev.e.def.name} : prêt`) }
+      if (ev.e.owner === ME) { if (!voice(ev.e.type, 'ready')) blip(520); say(`${ev.e.def.name} : prêt`) }
       return
     case 'built':
-      if (ev.e.owner === ME) { blip(660, 0.14); say(`${ev.e.def.name} : construction terminée`) }
+      if (ev.e.owner === ME) { voice(ev.e.type, 'ready'); say(`${ev.e.def.name} : construction terminée`) }
       return
     case 'out':
       if (ev.player === ME) say('Votre base est tombée, votre équipe continue.', true)
@@ -59,5 +74,5 @@ function warn(e: Ent) {
   if (alert && sim.tick - alert.tick <= ALERT_DELAY) return
   game.alert = { x: e.x, y: e.y, tick: sim.tick }
   say(`${e.def.kind === 'building' ? 'Base' : 'Unités'} sous le feu — Espace pour s’y rendre`, true)
-  blip(220, 0.3, 0.12)
+  if (!voice(e.type, 'help')) blip(220, 0.3, 0.12)
 }

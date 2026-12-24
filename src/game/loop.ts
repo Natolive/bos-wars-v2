@@ -6,7 +6,7 @@ import { HZ } from '../sim/types.ts'
 import { showResult } from '../ui/dialogs.ts'
 import { updateHud } from '../ui/hud.ts'
 import { drawMinimap } from '../ui/minimap.ts'
-import { react } from './feedback.ts'
+import { react, workSounds } from './feedback.ts'
 import { advance, startDemo } from './match.ts'
 import { updateGhost } from './orders.ts'
 import { camera, game, ME, renderer } from './state.ts'
@@ -61,6 +61,7 @@ function simulate(dt: number) {
       else if (ev.t === 'fire' && ev.e.def.kind !== 'building') spotlight = { x: ev.x, y: ev.y }
     }
     game.sim.events.length = 0
+    if (playing) workSounds()
     if (game.net && performance.now() > deadline) { pending %= 1; return }
   }
 }

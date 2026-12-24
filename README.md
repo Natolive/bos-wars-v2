@@ -22,7 +22,7 @@ npm run build    # version statique dans dist/
 | `server/` | Salons de deux à huit joueurs (`rooms.ts`), et serveur de production (`index.ts`) | `src/net` |
 | `src/art/` | Tous les graphismes, dessinés en code ; `worksite.ts` pour les grues, charpentes et bras | `data` |
 | `src/render/` | Affichage PixiJS : caméra, entités, chantiers, ateliers et tourelles animés, particules, brouillard, itinéraires | `art`, `sim` |
-| `src/audio/` | Sons | rien |
+| `src/audio/` | Sons ; les fichiers et `data/sounds.json` sont produits par `npm run sounds -- <sources 2.8>` (demande ffmpeg) | `data` |
 | `src/game/` | Partie en cours : état du joueur, sélection, ordres, boucle | tout ce qui précède, messages de `ui` |
 | `src/input/` | Souris, clavier, défilement | `game`, `ui` |
 | `src/ui/` | HUD, commandes, mini-carte, menu, dialogues | `game` |

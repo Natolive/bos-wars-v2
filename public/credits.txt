@@ -9,7 +9,7 @@ Code source complet : https://github.com/Natolive/bos-wars-v2
 
 Repris de Bos Wars 2.8, sous GPL v2 ou ultérieure
 -------------------------------------------------
-Valeurs des unités et règles de jeu, cartes classiques (converties), bruitages (sounds/*.wav).
+Valeurs des unités et règles de jeu, cartes classiques (converties), bruitages et voix (sounds/*.mp3, raccourcis et compressés).
 Copyright (C) 1998-2023 The Bos Wars and Stratagus Project, François Beerten, Tina Petersen Jensen,
 Jimmy Salmon, Lutz Sammer, Nehal Mistry, Russell Smith et les autres contributeurs.
 

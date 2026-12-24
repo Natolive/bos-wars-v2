@@ -1,6 +1,6 @@
 {
   "name": "boswars-web",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "type": "module",
   "license": "GPL-2.0-or-later",
@@ -12,7 +12,8 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test": "node --test test/*.test.ts",
-    "maps": "node tools/convert-maps.mjs"
+    "maps": "node tools/convert-maps.mjs",
+    "sounds": "node tools/convert-sounds.mjs"
   },
   "dependencies": {
     "ws": "^8.23.4"

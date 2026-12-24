@@ -1,4 +1,5 @@
 // Ce que le joueur a sélectionné et ce qui se trouve sous son curseur.
+import { voice } from '../audio/sound.ts'
 import { isHotspot, type Ent } from '../sim/types.ts'
 import { isKnown } from '../sim/vision.ts'
 import { camera, game, ME, selection } from './state.ts'
@@ -8,11 +9,18 @@ export const mine = () => [...selection].map(id => game.sim.get(id)).filter((e):
 export const mobile = () => mine().filter(e => e.def.kind !== 'building')
 export const idleWorkers = () => game.sim.owned(ME).filter(e => e.def.worker && !e.orders.length)
 
+/** La première entité sélectionnée répond, si elle est à moi et achevée. */
+function answer() {
+  const e = mine()[0]
+  if (e && e.progress < 0) voice(e.type, 'selected')
+}
+
 export function select(ids: Iterable<number>) {
   selection.clear()
   for (const id of ids) selection.add(id)
   game.building = false
   game.panelsDirty = true
+  answer()
 }
 
 /** Entité sous un point de l'écran ; les unités passent avant les bâtiments, eux-mêmes avant les points chauds. */
@@ -61,6 +69,7 @@ function tidy() {
   for (const id of selection) if (selection.size > 1 && game.sim.get(id)?.owner !== ME) selection.delete(id)
   game.building = false
   game.panelsDirty = true
+  answer()
 }
 
 /** Double clic : toutes mes entités du même type visibles à l'écran. */

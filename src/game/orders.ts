@@ -1,5 +1,5 @@
 // Traduit les clics du joueur en ordres pour la simulation, avec leur retour visuel et sonore.
-import { blip } from '../audio/sound.ts'
+import { blip, effect, voice } from '../audio/sound.ts'
 import { DEFS } from '../data/units.ts'
 import { ORDER_COLOR } from '../render/routes.ts'
 import { canHit } from '../sim/combat.ts'
@@ -31,7 +31,7 @@ export function commandAt(x: number, y: number, target: Ent | undefined, queued:
   order(others, { t: 'move', x, y }, queued)
   overlay.ping(x, y, ORDER_COLOR[special?.t ?? 'move'])
   overlay.flashOrders()
-  blip(340, 0.05, 0.03)
+  voice(units[0].type, 'acknowledge')
 }
 
 /** Ordre qu'appelle la cible, et les unités capables de l'exécuter ; les autres s'y déplacent. */
@@ -63,16 +63,19 @@ export function enqueue(makers: Ent[], type: string, shift: boolean) {
 }
 
 export function attackAt(x: number, y: number, target: Ent | undefined, queued: boolean) {
-  order(mobile(), target && isFoe(target.owner) ? { t: 'attack', id: target.id } : { t: 'amove', x, y }, queued)
+  const units = mobile()
+  order(units, target && isFoe(target.owner) ? { t: 'attack', id: target.id } : { t: 'amove', x, y }, queued)
   overlay.ping(x, y, ORDER_COLOR.amove)
   overlay.flashOrders()
   if (!queued) game.attacking = false
   game.panelsDirty = true
-  blip(300, 0.05, 0.04)
+  if (units.length) voice(units[0].type, 'acknowledge')
 }
 
 export function recycle(target: Ent, queued: boolean) {
-  order(mobile(), { t: 'harvest', id: target.id }, queued)
+  const units = mobile()
+  order(units, { t: 'harvest', id: target.id }, queued)
+  if (units.length) voice(units[0].type, 'acknowledge')
   overlay.flashOrders()
   say(`Recyclage : ${target.def.name}`)
 }
@@ -107,7 +110,8 @@ export function placeBuilding(more: boolean) {
   const queued = more || engineers.some(e => e.orders[0]?.t === 'build')
   order(engineers, { t: 'build', type: g.type, tx: g.tx, ty: g.ty }, queued)
   overlay.flashOrders()
-  blip(440)
+  effect('click', 0.5)
+  if (engineers.length) voice('engineer', 'acknowledge')
   if (more) return
   game.placing = null
   game.building = false

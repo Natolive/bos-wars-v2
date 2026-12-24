@@ -1,4 +1,5 @@
 // Boutons de commande de la sélection, et leurs raccourcis.
+import { effect } from '../audio/sound.ts'
 import { icon } from '../art/icon.ts'
 import { BUILDABLE, DEFS } from '../data/units.ts'
 import { cancel, enqueue, issue } from '../game/orders.ts'
@@ -106,7 +107,7 @@ const DEMOLISH: Command = {
 function button(c: Command) {
   const face = c.img ? `<img alt="" src="${c.img}">` : `<svg viewBox="0 0 32 32">${c.svg}</svg>`
   const n = el(`<button aria-label="${c.title}" class="${c.on ? 'on' : ''}">${face}<kbd>${KEY_LABEL[c.key] ?? c.key.toUpperCase()}</kbd></button>`)
-  n.onclick = e => { c.run(e.shiftKey); n.blur() }
+  n.onclick = e => { effect('click', 0.5); c.run(e.shiftKey); n.blur() }
   n.onpointerenter = n.onfocus = () => showTip(c)
   n.onpointerleave = n.onblur = () => { $('#tip').hidden = true }
   return n

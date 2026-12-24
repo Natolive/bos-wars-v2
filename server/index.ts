@@ -5,11 +5,11 @@ import { extname, join, sep } from 'node:path'
 import { attachRooms } from './rooms.ts'
 
 const TYPES: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.wav': 'audio/wav',
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.mp3': 'audio/mpeg',
   '.woff2': 'font/woff2', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8',
 }
 const dir = process.env.STATIC_DIR ?? 'dist'
-// Tout est lu au démarrage (environ 1 Mo) : aucune adresse demandée ne touche au disque.
+// Tout est lu au démarrage (environ 2 Mo) : aucune adresse demandée ne touche au disque.
 const files = new Map(readdirSync(dir, { recursive: true, withFileTypes: true }).filter(f => f.isFile()).map(f => {
   const path = join(f.parentPath, f.name)
   return ['/' + path.slice(join(dir, '/').length).split(sep).join('/'), { type: TYPES[extname(path)] ?? 'application/octet-stream', body: readFileSync(path) }]

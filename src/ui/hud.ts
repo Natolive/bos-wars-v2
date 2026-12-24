@@ -1,4 +1,5 @@
 // Tableau de bord : ressources, horloge, ingénieurs inactifs, et rafraîchissement des panneaux.
+import { isMuted, setMuted } from '../audio/sound.ts'
 import { idleWorkers, selectNextIdle } from '../game/selection.ts'
 import { game, ME, selection } from '../game/state.ts'
 import { HZ } from '../sim/types.ts'
@@ -16,6 +17,13 @@ export function bindHud() {
   $('#idle').onclick = selectNextIdle
   $('#pause').onclick = showPause
   $('#speed').onclick = cycleSpeed
+  $('#sound').onclick = () => { setMuted(!isMuted()); showSound() }
+  showSound()
+}
+
+function showSound() {
+  $('#sound').textContent = isMuted() ? 'Son coupé' : 'Son'
+  $('#sound').title = isMuted() ? 'Remettre le son' : 'Couper le son'
 }
 
 export function updateHud() {

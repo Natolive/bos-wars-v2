@@ -1,0 +1,194 @@
+{
+ "aircraftfactory": {
+  "selected": "aircraftfactory-selected",
+  "ready": "aircraftfactory-ready",
+  "help": "aircraftfactory-help"
+ },
+ "apcs": {
+  "selected": "apcs-selected",
+  "acknowledge": "apcs-acknowledge",
+  "ready": "apcs-ready",
+  "help": "apcs-help",
+  "dead": "apcs-die",
+  "attack": "apcs-attack"
+ },
+ "artil": {
+  "ready": "artil-ready",
+  "acknowledge": "artil-acknowledge",
+  "selected": "artil-selected",
+  "help": "artil-help",
+  "dead": "artil-dead",
+  "attack": "bazoo-attack"
+ },
+ "assault": {
+  "selected": "assault-selected",
+  "acknowledge": "assault-acknowledge",
+  "ready": "assault-ready",
+  "help": "assault-help",
+  "dead": "assault-die",
+  "attack": "assault-attack"
+ },
+ "bazoo": {
+  "selected": "bazoo-selected",
+  "acknowledge": "bazoo-acknowledge",
+  "ready": "bazoo-ready",
+  "help": "bazoo-help",
+  "dead": "bazoo-die",
+  "attack": "bazoo-attack"
+ },
+ "biggunturret": {
+  "selected": "gturret-selected",
+  "ready": "gturret-ready",
+  "help": "gturret-help",
+  "attack": "gturret-attack"
+ },
+ "bomber": {
+  "selected": "grenadier-selected",
+  "acknowledge": "grenadier-acknowledge",
+  "ready": "bomber-ready",
+  "help": "bomber-help"
+ },
+ "buggy": {
+  "selected": "buggy-selected",
+  "acknowledge": "buggy-acknowledge",
+  "ready": "buggy-ready",
+  "help": "buggy-help",
+  "dead": "buggy-die",
+  "attack": "assault-attack"
+ },
+ "cam": {
+  "selected": "camera-selected",
+  "ready": "camera-ready",
+  "help": "camera-help"
+ },
+ "camp": {
+  "selected": "camp-selected",
+  "ready": "camp-ready",
+  "help": "camp-help",
+  "dead": "camp-dead"
+ },
+ "cannon": {
+  "selected": "cannon-selected",
+  "help": "cannon-help",
+  "ready": "cannon-ready",
+  "attack": "bazoo-attack"
+ },
+ "chopper": {
+  "selected": "grenadier-selected",
+  "acknowledge": "grenadier-acknowledge",
+  "ready": "chopper-ready",
+  "help": "chopper-help",
+  "attack": "bazoo-attack"
+ },
+ "engineer": {
+  "selected": "engineer-selected",
+  "acknowledge": "engineer-acknowledge",
+  "ready": "engineer-ready",
+  "help": "engineer-help",
+  "dead": "engineer-die",
+  "work": "engineer-harvest"
+ },
+ "grenadier": {
+  "selected": "grenadier-selected",
+  "acknowledge": "grenadier-acknowledge",
+  "ready": "grenadier-ready",
+  "help": "grenadier-help",
+  "dead": "grenadier-die",
+  "attack": "grenadier-attack"
+ },
+ "gturret": {
+  "selected": "gturret-selected",
+  "ready": "gturret-ready",
+  "help": "gturret-help",
+  "attack": "gturret-attack"
+ },
+ "harvester": {
+  "selected": "harvester-selected",
+  "acknowledge": "harvester-acknowledge",
+  "ready": "harvester-ready",
+  "help": "harvester-help",
+  "dead": "harvester-die",
+  "work": "harvester-harvest"
+ },
+ "heli": {
+  "selected": "grenadier-selected",
+  "acknowledge": "grenadier-acknowledge",
+  "attack": "assault-attack"
+ },
+ "hosp": {
+  "selected": "hosp-selected",
+  "ready": "hosp-ready",
+  "help": "hosp-help",
+  "dead": "hosp-dead"
+ },
+ "jet": {
+  "selected": "grenadier-selected",
+  "acknowledge": "grenadier-acknowledge",
+  "ready": "jet-ready",
+  "help": "jet-help",
+  "attack": "assault-attack"
+ },
+ "magmapump": {
+  "selected": "magmapump-selected",
+  "ready": "magmapump-ready",
+  "help": "magmapump-help",
+  "dead": "magmapump-dead"
+ },
+ "medic": {
+  "selected": "medic-selected",
+  "acknowledge": "medic-acknowledge",
+  "ready": "medic-ready",
+  "help": "medic-help",
+  "dead": "medic-die",
+  "work": "medic-attack"
+ },
+ "nukepowerplant": {
+  "selected": "nuke-selected",
+  "ready": "nuke-ready",
+  "help": "nuke-help",
+  "dead": "magmapump-dead"
+ },
+ "powerplant": {
+  "selected": "nuke-selected",
+  "ready": "nuke-ready",
+  "help": "nuke-help",
+  "dead": "magmapump-dead"
+ },
+ "radar": {
+  "selected": "radar-selected",
+  "ready": "radar-ready",
+  "help": "radar-help"
+ },
+ "rtank": {
+  "selected": "grenadier-selected",
+  "acknowledge": "grenadier-acknowledge",
+  "ready": "rtank-ready",
+  "help": "rtank-help",
+  "attack": "bazoo-attack"
+ },
+ "tank": {
+  "selected": "assault-selected",
+  "acknowledge": "assault-acknowledge",
+  "ready": "tank-ready",
+  "help": "tank-help",
+  "attack": "bazoo-attack"
+ },
+ "vault": {
+  "selected": "vault-selected",
+  "ready": "vault-ready",
+  "help": "vault-help",
+  "dead": "vault-dead"
+ },
+ "vfac": {
+  "selected": "vfac-selected",
+  "ready": "vfac-ready",
+  "help": "vfac-help",
+  "dead": "vfac-dead"
+ },
+ "common": {
+  "click": "click",
+  "grenade": "grenade-impact",
+  "impact": "rocket-impact",
+  "collapse": "vault-dead"
+ }
+}
