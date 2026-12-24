@@ -50,8 +50,8 @@ export class Renderer {
 
   set speed(s: number) { this.views.speed = s }
 
-  load(sim: Sim, mapId: string) {
-    const biome = BIOMES[mapId], w = sim.w * T, h = sim.h * T
+  load(sim: Sim, theme: string) {
+    const biome = BIOMES[theme], w = sim.w * T, h = sim.h * T
     for (const c of [this.world, ...Object.values(this.layers)]) c.removeChildren()
     this.particles.clear()
     this.shots.clear()

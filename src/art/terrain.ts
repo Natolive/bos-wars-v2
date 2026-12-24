@@ -4,7 +4,8 @@ import { canvas, lin, rgb, shade } from './canvas.ts'
 import { noise, rng, smooth } from '../util/noise.ts'
 
 export function terrain(w: number, h: number, tiles: string, b: Biome): HTMLCanvasElement {
-  const R = w > 80 ? 18 : 24, W = w * R, H = h * R
+  // Pixels par case : moins sur les très grandes cartes, pour borner la mémoire et le temps de dessin.
+  const R = Math.min(w > 80 ? 18 : 24, Math.floor(Math.sqrt(6e6 / (w * h)))), W = w * R, H = h * R
   const [cv, c] = canvas(W, H), img = c.createImageData(W, H), px = img.data
   const [g0, g1, g2] = b.ground.map(rgb), cl = rgb(b.cliff)
   const at = (x: number, y: number, t: string) => tiles[Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))] === t ? 1 : 0

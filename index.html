@@ -38,7 +38,28 @@
       </nav>
     </div>
     <form id="setup">
-      <fieldset><legend>Carte</legend><div id="maps"></div></fieldset>
+      <fieldset><legend>Carte</legend>
+        <div id="place">
+          <canvas id="preview"></canvas>
+          <div>
+            <h3></h3><p id="facts"></p><p id="blurb"></p>
+            <div class="btns"><button id="choose" type="button"></button><button id="random" type="button">Au hasard</button></div>
+          </div>
+        </div>
+      </fieldset>
+      <dialog id="picker" aria-labelledby="picker-title">
+        <header>
+          <h2 id="picker-title">Cartes</h2>
+          <input id="search" type="search" aria-label="Chercher une carte" placeholder="Chercher une carte" autocomplete="off" spellcheck="false">
+          <button id="picked" type="button">Fermer</button>
+        </header>
+        <div class="filters">
+          <fieldset><legend>Joueurs</legend><div class="seg" id="counts"></div></fieldset>
+          <fieldset><legend>Origine</legend><div class="seg" id="kinds"></div></fieldset>
+          <p id="found" role="status"></p>
+        </div>
+        <div id="maps"></div>
+      </dialog>
       <div class="row">
         <fieldset><legend>Vitesse</legend><div class="seg" id="speeds"></div></fieldset>
         <fieldset id="modes"><legend>Mode</legend><div class="seg" id="mode"></div></fieldset>

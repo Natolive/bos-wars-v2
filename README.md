@@ -15,7 +15,7 @@ npm run build    # version statique dans dist/
 
 | Dossier | Rôle | Dépend de |
 |---|---|---|
-| `src/data/` | Unités, bâtiments et cartes ; `classic-maps.json` est produit par `npm run maps -- <sources 2.8>` | rien |
+| `src/data/` | Unités, bâtiments et cartes (`catalog.ts` les réunit) ; `classic-maps.json` est produit par `npm run maps -- <sources 2.8>`, avec les titres et présentations de `tools/convert-maps.mjs` | rien |
 | `src/sim/` | Règles du jeu à 30 cycles/s, sans DOM. `world.ts` porte l'état, `sim.ts` enchaîne les systèmes (économie, comportement, combat, déplacement, vision) | `data` |
 | `src/ai/` | Adversaire : économie, chantiers et production (`ai.ts`), 3 niveaux (`levels.ts`), placement, lecture de l'ennemi et choix des unités (`scout.ts`), choix du rival, éclaireurs, défense, assauts et raids (`army.ts`). `matchups.ts` est produit par `node tools/matchups.ts` | `sim`, `data` |
 | `src/net/` | Protocole en ligne et liaison avec le serveur | rien |

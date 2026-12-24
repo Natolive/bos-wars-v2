@@ -29,7 +29,10 @@ export class Pathfinder {
     let sx = Math.min(W - 1, Math.max(0, e.x | 0)), sy = Math.min(this.world.h - 1, Math.max(0, e.y | 0))
     if (this.world.blocked(sx, sy)) { const f = this.world.freeNear(sx, sy); if (!f) return []; [sx, sy] = f }
     const dist = (i: number, j: number) => hypot(Math.max(x - i - 0.5, 0, i + 0.5 - x - w), Math.max(y - j - 0.5, 0, j + 0.5 - y - h))
-    const goal = Math.max(range, w ? 0.75 : 0.71)
+    let goal = Math.max(range, w ? 0.75 : 0.71)
+    // But coupé de nous : on vise tout de suite la case la plus proche, au lieu de fouiller toute la zone pour rien.
+    const { world } = this, zone = world.region(sx, sy)
+    if (w ? !world.touches(x, y, [w, h], zone) : world.region(x | 0, y | 0) !== zone) goal = Math.max(goal, this.nearest(zone, dist))
     const heapF: number[] = [], heapN: number[] = []
     const push = (n: number, f: number) => {
       let i = heapF.length; heapF.push(f); heapN.push(n)
@@ -92,6 +95,13 @@ export class Pathfinder {
       if (bd < 1.5) out.push(x, y)
     }
     return out
+  }
+
+  /** Distance au but depuis la case de cette zone qui en est la plus proche. */
+  private nearest(zone: number, dist: (x: number, y: number) => number) {
+    let min = Infinity
+    for (let y = 0; y < this.world.h; y++) for (let x = 0; x < this.world.w; x++) if (this.world.region(x, y) === zone) min = Math.min(min, dist(x, y))
+    return min
   }
 
   /** Vrai si rien ne gêne une unité allant en ligne droite d'un point à l'autre. */

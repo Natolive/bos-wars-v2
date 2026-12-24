@@ -1,7 +1,7 @@
 // Mini-carte, et vignettes des cartes dans le menu.
 import { BIOMES } from '../art/biomes.ts'
 import { TEAM } from '../art/canvas.ts'
-import { CATALOG } from '../data/catalog.ts'
+import { basesOf, CATALOG } from '../data/catalog.ts'
 import { attackAt, commandAt } from '../game/orders.ts'
 import { camera, game, ME, selection, team } from '../game/state.ts'
 import { HZ, isHotspot } from '../sim/types.ts'
@@ -37,7 +37,7 @@ function pointAt(e: PointerEvent) {
 
 /** Dessine le terrain ; `bases` ajoute les points chauds et la couleur de chaque base, null si elle reste vide. */
 export function paintMap(target: HTMLCanvasElement, id: string, s: number, bases?: (string | null)[]) {
-  const { w, h, tiles, units } = CATALOG[id].data, biome = BIOMES[id]
+  const { data: { w, h, tiles, units }, biome: theme } = CATALOG[id], biome = BIOMES[theme]
   target.width = w * s
   target.height = h * s
   const g = target.getContext('2d')!
@@ -52,15 +52,10 @@ export function paintMap(target: HTMLCanvasElement, id: string, s: number, bases
   g.fillStyle = biome.leaf
   for (const [type, , x, y] of units) if (type.startsWith('tree')) g.fillRect(x * s, y * s, s, s)
   if (!bases) return
-  for (const [type, owner, x, y] of units) {
-    const vault = type === 'vault' && !!bases[owner]
-    if (!vault && !isHotspot(type)) continue
-    const center = vault ? 3 : 1
-    g.fillStyle = vault ? bases[owner]! : COLOR.hotspot
-    g.beginPath()
-    g.arc((x + center) * s, (y + center) * s, (vault ? 3.4 : 1.3) * s, 0, 7)
-    g.fill()
-  }
+  const dot = (x: number, y: number, r: number, color: string) => { g.fillStyle = color; g.beginPath(); g.arc(x * s, y * s, r, 0, 7); g.fill() }
+  const size = Math.max(target.width, target.height)
+  for (const [type, , x, y] of units) if (isHotspot(type)) dot(x + 1, y + 1, Math.max(1.3 * s, size * 0.006), COLOR.hotspot)
+  basesOf(CATALOG[id].data).forEach(({ x, y }, i) => { if (bases[i]) dot(x, y, Math.max(3.4 * s, size * 0.035), bases[i]) })
 }
 
 export function loadMinimap(id: string) {

@@ -67,6 +67,7 @@ export class AI {
     this.army.update(mine, home)
     this.pressed = this.army.threats.length > 0 || this.army.outgunned(mine)
     this.shelter(mine, home)
+    this.salvage(mine)
     this.build(mine, home)
     this.train(mine)
     this.employ(mine)
@@ -95,6 +96,16 @@ export class AI {
     this.sim.order(hurt.map(e => e.id), { t: 'move', x: home.x, y: home.ty + home.def.size[1] + 1 })
   }
 
+  /** Plus d'énergie ni en caisse ni en vue : une partie des ouvriers quitte les chantiers, à l'arrêt de toute façon, pour récolter. */
+  private salvage(mine: Ent[]) {
+    if (this.player.prod[0] > 0 || this.player.stored[0] > 300 * HZ) return
+    const crew = mine.filter(e => e.def.worker && !e.orders.some(o => o.t === 'harvest'))
+    for (const e of crew.slice(0, Math.ceil(crew.length / 2))) {
+      const g = nearestResource(this.sim, e, 45, 0, true)
+      if (g) this.sim.order([e.id], { t: 'harvest', id: g.id })
+    }
+  }
+
   /** Bâtiments souhaités, du plus au moins urgent, compte tenu de ceux déjà lancés. */
   private wishes(mine: Ent[], home: Ent | undefined): Wish[] {
     const { stored, cap, prod } = this.player, { level } = this
@@ -107,7 +118,7 @@ export class AI {
     const made = FACTORIES.map(count).reduce((a, b) => a + b, 0)
     // Une pompe se rembourse en une minute et tient le terrain : jamais de point chaud libre à portée.
     const pumping = plans.filter(p => p.type === 'magmapump').length + mine.filter(e => e.type === 'magmapump' && e.progress >= 0).length
-    const power: Wish[] = energy < level.income && energy < Math.max(magma, prod[1], 20) * 3.2 && !(made && stored[0] > cap[0] * 0.85) ? [{ type: 'nukepowerplant' }] : []
+    const power: Wish[] = energy < level.income && energy < Math.max(magma, prod[1], 20) * 3.2 && !(made && stored[0] > cap[0] * 0.85) ? [{ type: this.failed.has('nukepowerplant') ? 'powerplant' : 'nukepowerplant' }] : [] // la petite se glisse où la grande ne tient pas
     const pump: Wish[] = pumping < MAX_CLAIMS && magma < level.income / RATIO ? [{ type: 'magmapump' }] : []
     const economy = magma * RATIO < energy ? [...pump, ...power] : [...power, ...pump]
 
@@ -187,7 +198,7 @@ export class AI {
   private train(mine: Ent[]) {
     const { level } = this
     const { prod, stored } = this.player
-    if (prod[1] < LIFELINE && stored[1] < 1000 * HZ && !this.army.threats.length) {
+    if (prod[1] < LIFELINE && stored[1] < 1200 * HZ && !this.army.threats.length) {
       if (stored[1] < HZ * 100) for (const b of mine) while (b.queue.length) this.sim.cancelTrain(b.id, b.queue.length - 1)
       return
     }
@@ -199,7 +210,7 @@ export class AI {
       const b = ready.find(b => b.type === 'vault') ?? (engineers < 2 ? ready.find(b => b.def.trains.includes('engineer')) : undefined)
       if (b) this.sim.train(b.id, 'engineer')
     }
-    const units = mine.filter(e => e.def.range && e.def.kind !== 'building')
+    const units = this.army.mobile(mine)
     // Il ne reste que des ennemis hors d'atteinte à pied : seuls des appareils peuvent finir le travail.
     const { stranded } = this.army
     if (units.length >= level.army + (stranded ? 6 : 0) || this.economyFirst) return

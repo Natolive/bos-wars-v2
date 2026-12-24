@@ -16,7 +16,7 @@ export const isFoe = (owner: number) => owner >= 0 && teams[owner] !== teams[ME]
 
 /** Couleur de chaque joueur, indice dans TEAM : je suis toujours bleu, mes alliés verts, le premier ennemi rouge. */
 export function palette(me: number, sides: number[]) {
-  const allies = [2, 3], foes = [1, 4, 5]
+  const allies = [2, 3, 8, 9, 7, 6], foes = [1, 4, 5, 6, 7, 9, 8]
   return sides.map((t, p) => (p === me || t < 0 ? 0 : (t === sides[me] ? allies : foes).shift() ?? 1))
 }
 

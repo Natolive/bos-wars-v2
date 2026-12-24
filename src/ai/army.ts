@@ -43,6 +43,11 @@ const GRUDGE = 120 * HZ
 const REVENGE = 25
 const WARY = 1 / 3000
 
+/** Pas d'assaut avant ce délai : certaines cartes donnent une armée dès le départ. */
+const TRUCE = 5 * 60 * HZ
+/** Au-delà, l'armée placée par la carte est une garnison : elle tient ses positions, comme dans l'original. */
+const GARRISON = 20
+
 /** Un groupe en campagne : l'assaut principal ou un raid. */
 interface Squad { ids: Set<number>; waitingSince: number; raid: boolean }
 const squadOf = (units: Ent[], raid: boolean): Squad => ({ ids: new Set(units.map(e => e.id)), waitingSince: 0, raid })
@@ -54,6 +59,7 @@ export class Army {
   private main = squadOf([], false)
   private raid = squadOf([], true)
   private restUntil = 0
+  private garrison = new Set<number>()
   private raidAt = 0
   private raidEvery = RAID_EVERY
   private spy = 0
@@ -70,12 +76,17 @@ export class Army {
 
   constructor(sim: Sim, me: number, scout: Scout, level: Level) {
     this.sim = sim; this.me = me; this.scout = scout; this.level = level
+    const placed = this.mobile(sim.owned(me))
+    if (placed.length > GARRISON) this.garrison = new Set(placed.map(e => e.id))
   }
+
+  /** Ce que l'armée peut envoyer au combat. */
+  mobile(mine: Ent[]) { return mine.filter(e => e.def.range && e.def.kind !== 'building' && !this.garrison.has(e.id)) }
 
   update(mine: Ent[], home: Ent | undefined) {
     const all = [...this.sim.ents.values()].filter(e => e.owner >= 0 && !this.sim.allied(e.owner, this.me))
     const visible = all.filter(e => e.def.range && this.sim.isSeen(e, this.me))
-    const units = mine.filter(e => e.def.range && e.def.kind !== 'building'), buildings = mine.filter(e => e.def.kind === 'building')
+    const units = this.mobile(mine), buildings = mine.filter(e => e.def.kind === 'building')
     this.threats = visible.filter(f => buildings.some(b => this.sim.dist(f.x, f.y, b) < ALARM))
     for (const t of this.threats) this.struck[t.owner] = this.sim.tick
     this.pickRival(all, home)
@@ -95,8 +106,8 @@ export class Army {
     } else if (!this.assist(reserve(), visible)) {
       const here = reserve()
       this.gather(here, post)
-      if (this.ready(here, members(this.main), foes, post)) for (const e of here) this.main.ids.add(e.id)
-      else this.sendRaid(here, members(this.raid), foes)
+      if (this.sim.tick > TRUCE && this.ready(here, members(this.main), foes, post)) for (const e of here) this.main.ids.add(e.id)
+      else if (this.sim.tick > TRUCE) this.sendRaid(here, members(this.raid), foes)
     }
     for (const s of [this.main, this.raid]) {
       const group = members(s)

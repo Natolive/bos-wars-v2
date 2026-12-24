@@ -18,10 +18,7 @@ export function findSite(s: World, me: number, type: string, e: Ent, mine: Ent[]
     const spots = [...s.ents.values()].filter(h => isHotspot(h.type) && allowed(h) && s.canPlace(type, h.tx, h.ty) && !overlapsPlan(plans, h.tx, h.ty, h.def.size))
       .sort((a, b) => score(a) - score(b))
     function score(h: Ent) { return Math.hypot(h.x - home.x, h.y - home.y) + (h.type === 'weakhotspot' ? 8 : 0) }
-    const spot = spots.find(h => { // accessible à pied ?
-      const p = s.paths.find(e, h.tx, h.ty, 0.9, 2, 2), n = p.length
-      return n ? s.dist(p[n - 2], p[n - 1], h) < 1.5 : s.dist(e.x, e.y, h) < 1.5
-    })
+    const zone = s.region(...(s.freeNear(e.x | 0, e.y | 0) ?? [0, 0])), spot = spots.find(h => s.touches(h.tx, h.ty, h.def.size, zone)) // accessible à pied
     return spot ? [spot.tx, spot.ty] : null
   }
   if (near) return searchAround(s, me, type, e, near, 6, 1)

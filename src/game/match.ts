@@ -28,11 +28,11 @@ function load(map: string, mode: 'menu' | 'game', sides: number[], online?: { ne
     sim, mode, net: online?.net ?? null, ais: [], played: 0, paused: false, over: false, placing: null, attacking: false, building: false,
     groups: [], alert: null, demolishUntil: 0, panelsDirty: true,
   })
-  renderer.load(sim, map)
+  renderer.load(sim, CATALOG[map].biome)
   loadMinimap(map)
   clearLog()
   document.body.classList.toggle('in-menu', mode === 'menu')
-  camera.moveTo(sim.owned(ME).find(e => e.type === 'vault')!)
+  camera.moveTo(sim.owned(ME).find(e => e.type === 'vault') ?? sim.owned(ME)[0])
   camera.zoom = mode === 'menu' ? 1.7 : 1.35
 }
 

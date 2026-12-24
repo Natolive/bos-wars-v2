@@ -88,19 +88,25 @@ body:not(.in-menu) #menu { display: none }
 .brand nav { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 14px; font-size: 15px } .brand nav a, dialog a { color: var(--ink) }
 #setup { display: grid; gap: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 18px 24px }
 fieldset { border: 0; padding: 0; min-width: 0 } legend { font-weight: 600; font-size: 17px; margin-bottom: 8px; padding: 0 }
-#maps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px }
-#maps label { cursor: pointer; display: grid; align-content: start; font-size: 14px; font-weight: 500; line-height: 1.25 } #maps canvas { margin-bottom: 5px } #maps small { color: var(--dim); font-weight: 400; font-size: 13px }
-#maps canvas { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; outline: 1px solid var(--line) }
+#place { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px } #place h3 { font-size: 24px; font-weight: 700; line-height: 1.15 }
+#place > div { display: flex; flex-direction: column } #place .btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; padding-top: 10px } #place button { padding: 8px 14px }
+#preview, #maps canvas { width: 100%; object-fit: contain; border-radius: 4px; background: #05080c; outline: 1px solid var(--line) } #preview { height: 170px }
+#facts, #maps small { color: var(--dim); font-size: 13px } #blurb { margin-top: 6px }
+#picker { width: min(1120px, 94vw); height: min(860px, 92vh); padding: 24px 28px } #picker[open] { display: flex; flex-direction: column; gap: 16px }
+#picker header { display: flex; gap: 20px; align-items: center } #picker header button { margin-left: auto }
+#search { flex: 0 1 320px; min-width: 0; padding: 10px 12px; font: inherit; color: var(--ink); background: var(--raise); border: 1px solid var(--line); border-radius: 4px }
+.filters { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end } .filters legend { font-size: 14px; margin-bottom: 5px } .filters .seg label { padding: 6px 14px } .filters #found { margin: 0 0 6px auto }
+#maps { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px 14px; align-content: start; padding: 4px }
+#maps label { position: relative; cursor: pointer; display: grid; align-content: start; line-height: 1.3 } #maps label[hidden] { display: none } #maps canvas { height: 130px; margin-bottom: 6px } #maps b { font-weight: 600 }
 #maps input, .seg input { position: absolute; opacity: 0; pointer-events: none }
-#maps label:hover canvas { outline-color: var(--dim) } #maps input:checked + canvas { outline: 3px solid var(--magma) } #maps input:focus-visible + canvas { outline-color: var(--energy) }
-#maps label.old { color: var(--dim) }
+#maps label:hover canvas { outline-color: var(--dim) } #maps input:checked + canvas { outline: 3px solid var(--magma) } #maps input:focus-visible + canvas { outline: 3px solid var(--energy) }
 #bots { display: grid; gap: 6px } .bot { display: grid; grid-template-columns: 74px minmax(0, 1fr) 190px; gap: 12px; align-items: center } .bot[hidden] { display: none } .bot.absent > :not(.level) { opacity: .45 }
 .bot .side { visibility: hidden } .bot.teams .side { visibility: visible } .bot .seg label { padding: 5px 4px }
 .dot { display: inline-block; width: 11px; height: 11px; margin-right: 8px; border-radius: 50%; background: var(--line) }
 #blurb { margin-top: 10px; color: var(--dim); min-height: 1.45em }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px }
 .seg { display: flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden }
-.seg label { flex: 1; text-align: center; padding: 8px 4px; cursor: pointer; background: var(--raise); white-space: nowrap } .seg label + label { border-left: 1px solid var(--line) }
+.seg label { position: relative; flex: 1; text-align: center; padding: 8px 4px; cursor: pointer; background: var(--raise); white-space: nowrap } .seg label + label { border-left: 1px solid var(--line) }
 .seg label:hover { background: #1e2c39 } .seg label:has(:checked) { background: #31424f; font-weight: 600; box-shadow: inset 0 -3px var(--magma) } .seg label:has(:focus-visible) { outline: 2px solid var(--energy); outline-offset: -2px }
 #play, dialog .main { background: var(--magma); border-color: var(--magma); color: #170a02; font-weight: 700; font-size: 18px; padding: 12px 20px }
 #play:hover, dialog .main:hover { background: #ffa05c !important }
@@ -118,5 +124,5 @@ dialog table { width: 100%; border-collapse: collapse; margin-bottom: 20px } dia
 dialog .btns { display: flex; gap: 10px; flex-wrap: wrap } dialog button { padding: 12px 18px }
 
 @media (max-width: 1100px) { #menu { grid-template-columns: 1fr; gap: 24px } .brand h1 { font-size: 64px } #cmd { grid-template-columns: repeat(5, 54px) } #cmd button { width: 54px; height: 54px } .res { width: 215px } #info { min-width: 0 } }
-@media (max-width: 640px) { #maps { grid-template-columns: repeat(3, minmax(0, 1fr)) } .bot { grid-template-columns: 74px minmax(0, 1fr) } .bot .side { grid-column: 2; display: none } .bot.teams .side { display: flex } .row { grid-template-columns: 1fr } }
+@media (max-width: 640px) { #place { grid-template-columns: 1fr } #picker { padding: 16px } #picker header { gap: 10px } #picker h2 { font-size: 28px } #picker header button { padding: 10px 12px } .filters .seg label { padding: 6px; font-size: 13px } #maps { grid-template-columns: repeat(2, minmax(0, 1fr)) } .bot { grid-template-columns: 74px minmax(0, 1fr) } .bot .side { grid-column: 2; display: none } .bot.teams .side { display: flex } .row { grid-template-columns: 1fr } }
 @media (prefers-reduced-motion: reduce) { #log p { align-self: start; background: rgba(8, 13, 19, .78); padding: 3px 10px; border-radius: 3px; animation-timing-function: step-end } }

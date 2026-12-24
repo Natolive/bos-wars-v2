@@ -1,8 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { AI } from '../src/ai/ai.ts'
+import { CATALOG } from '../src/data/catalog.ts'
 import { MAPS } from '../src/data/maps.ts'
+import { BIOMES } from '../src/art/biomes.ts'
 import { DEFS } from '../src/data/units.ts'
 import { canHit, damage } from '../src/sim/combat.ts'
 import { applyCommand } from '../src/sim/commands.ts'
@@ -11,8 +12,7 @@ import { overlapsPlan, plannedBuilds } from '../src/sim/orders.ts'
 import { Sim } from '../src/sim/sim.ts'
 import { HZ, type MapData } from '../src/sim/types.ts'
 
-const maps: Record<string, MapData> = JSON.parse(readFileSync(new URL('../src/data/classic-maps.json', import.meta.url), 'utf8'))
-for (const [k, m] of Object.entries(MAPS)) maps[k] = m.data
+const maps = Object.fromEntries(Object.entries(CATALOG).map(([id, m]) => [id, m.data]))
 const flat = (units: MapData['units'], w = 30, h = 30): MapData => ({ title: '', w, h, tiles: 'g'.repeat(w * h), units, stored: [[5000, 5000], [5000, 5000]] })
 const V: MapData['units'] = [['vault', 0, 0, 0], ['vault', 1, 24, 24]]
 const run = (s: Sim, sec: number) => { for (let i = 0; i < sec * HZ; i++) s.step() }
@@ -127,7 +127,7 @@ test('bâtiments prévus : listés une fois, réservent leur place, annulables u
   assert.ok(s.owned(0).some(e => e.type === 'powerplant'))
 })
 
-for (const id of Object.keys(maps).filter(id => maps[id].stored.length === 2))
+for (const id of [...Object.keys(MAPS), 'battlefield', 'canyon', 'river', 'volcanic-grounds'].filter(id => maps[id].stored.length === 2))
   test(`partie IA contre IA sur ${id}`, () => {
     const s = new Sim(maps[id], 7), ais = [new AI(s, 0, 1), new AI(s, 1, 1)]
     const t0 = performance.now(); let worst = 0, made = ''
@@ -157,11 +157,22 @@ test('équipes : vue partagée, pas de tir entre alliés, dernière équipe debo
   run(s, 1); assert.equal(s.winner, 0)
 })
 
-for (const id of Object.keys(maps).filter(id => maps[id].stored.length === 4)) test(`carte ${id} : quatre places équivalentes et reliées`, () => {
+for (const id of Object.keys(MAPS).filter(id => maps[id].stored.length === 4)) test(`carte ${id} : quatre places équivalentes et reliées`, () => {
   const { w, tiles } = maps[id], s = new Sim(maps[id]), home = s.owned(0).find(e => e.type === 'engineer')!, zone = s.region(home.x | 0, home.y | 0)
   for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) assert.equal(tiles[y * w + x], tiles[x * w + w - 1 - y])
   for (let p = 0; p < 4; p++) assert.ok(s.owned(p).filter(e => e.type === 'engineer').every(e => s.region(e.x | 0, e.y | 0) === zone), `joueur ${p}`)
   for (const h of s.ents.values()) if (h.type.endsWith('hotspot')) assert.ok(s.touches(h.tx, h.ty, h.def.size, zone), `point chaud ${h.tx},${h.ty}`)
+})
+
+test('cartes de Bos Wars 2.8 : complètes, et chaque bot y lance son économie', () => {
+  for (const [id, { data, biome, old }] of Object.entries(CATALOG)) {
+    if (!old) continue
+    assert.ok(biome in BIOMES, `${id} : ambiance`)
+    assert.equal(data.tiles.length, data.w * data.h, `${id} : terrain`)
+    const s = new Sim(data, 7), ais = data.stored.map((_, p) => new AI(s, p, 3))
+    while (s.tick < 90 * HZ) { s.step(); ais.forEach(x => x.update()); s.events.length = 0 }
+    for (const [p, { out, total, made }] of s.players.entries()) assert.ok(!out && total[0] + total[1] + made > 0, `${id} : joueur ${p}`)
+  }
 })
 
 for (const teams of [[0, 1, 2, 3], [0, 0, 1, 1]]) test(`quatre bots, équipes ${teams} : la partie va au bout`, () => {
